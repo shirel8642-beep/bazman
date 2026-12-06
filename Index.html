@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>בזמן (bazman) - אב-טיפוס אינטראקטיבי</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Rubik & Assistant for crisp modern Hebrew -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Assistant', 'Rubik', 'sans-serif'],
+            display: ['Rubik', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF9F6',
+            softbg: '#F4F6F9',
+            navy: '#0F294A',
+            navylight: '#1E3A5F',
+            turquoise: '#14B8A6',
+            turquoisedark: '#0D9488',
+            warmyellow: '#FBBF24',
+            warmyellowlight: '#FEF3C7',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background: radial-gradient(circle at top right, #e2e8f0, #cbd5e1);
+      font-family: 'Assistant', sans-serif;
+      color: #0F294A;
+      overflow-x: hidden;
+    }
+
+    /* Hide scrollbars inside phone mockup while keeping scroll functional */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Smooth transitions */
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.06); opacity: 0.85; }
+    }
+
+    .pulse-badge {
+      animation: pulseSoft 2s infinite ease-in-out;
+    }
+
+    /* Scanner laser animation */
+    @keyframes scanLine {
+      0% { top: 12%; }
+      50% { top: 84%; }
+      100% { top: 12%; }
+    }
+
+    .scanner-laser {
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #14B8A6, #FBBF24, #14B8A6, transparent);
+      box-shadow: 0 0 12px #14B8A6;
+      animation: scanLine 2.4s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-6">
+
+  <!-- Top Interactive Control Bar (Outside Phone Frame for Demoing) -->
+  <div class="w-full max-w-md mb-4 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-xl bg-navy text-warmyellow flex items-center justify-center font-display font-bold text-sm shadow-xs">
+        בז
+      </div>
+      <div>
+        <div class="text-xs font-bold text-navy leading-tight">בקרת הדגמה אינטראקטיבית</div>
+        <div class="text-[11px] text-slate-500">בדוק התראות מסך נעילה ועיכובים</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- Toggle Lock Screen View -->
+      <button id="btn-toggle-lock" onclick="toggleLockScreen()"
+        class="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 bg-navy text-white hover:bg-navylight shadow-xs cursor-pointer">
+        <i class="fa-solid fa-lock text-warmyellow"></i>
+        <span id="lock-btn-text">הדמיית מסך נעילה</span>
+      </button>
+
+      <!-- Simulate Delay Toggle -->
+      <button id="btn-toggle-delay" onclick="toggleDelaySimulation()"
+        class="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 cursor-pointer">
+        <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+        <span id="delay-btn-text">הדמיית עיכוב</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- iPhone-Style Mobile Frame -->
+  <div class="relative w-full max-w-[390px] h-[780px] max-h-[86vh] bg-cream rounded-[46px] shadow-[0_25px_60px_-15px_rgba(15,41,74,0.35)] border-[10px] border-slate-900 overflow-hidden flex flex-col">
+
+    <!-- Dynamic Island / Notch -->
+    <div class="absolute top-2.5 left-1/2 -translate-x-1/2 w-28 h-6 bg-slate-900 rounded-full z-50 flex items-center justify-between px-3">
+      <div class="w-2 h-2 rounded-full bg-slate-800"></div>
+      <div class="w-2.5 h-2.5 rounded-full bg-indigo-950 border border-slate-700"></div>
+    </div>
+
+    <!-- iOS Status Bar -->
+    <div id="status-bar" class="pt-3 px-6 pb-2 flex items-center justify-between text-[12px] font-bold text-navy z-40 select-none transition-colors">
+      <span>08:12</span>
+      <div class="flex items-center gap-1.5">
+        <i class="fa-solid fa-signal text-[11px]"></i>
+        <i class="fa-solid fa-wifi text-[11px]"></i>
+        <i class="fa-solid fa-battery-full text-[13px] text-turquoise"></i>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- LOCK SCREEN OVERLAY (PROACTIVE PUSH VIEW)  -->
+    <!-- ========================================== -->
+    <div id="lock-screen-overlay" class="hidden absolute inset-0 bg-gradient-to-b from-slate-950 via-navy to-slate-900 text-white z-30 flex flex-col justify-between p-5 pt-14 pb-8 select-none">
+      <!-- Lock Screen Clock & Date -->
+      <div class="text-center mt-2">
+        <div class="text-xs font-medium text-slate-300">יום ראשון, 29 בנובמבר</div>
+        <div class="font-display font-extrabold text-6xl tracking-tight text-white mt-1">08:12</div>
+      </div>
+
+      <!-- Proactive Lock Screen Push Notifications Stack -->
+      <div class="space-y-3 my-auto">
+        <!-- Main Active Trip Notification Card -->
+        <div class="bg-white/95 backdrop-blur-xl text-navy rounded-3xl p-4 shadow-2xl border border-white">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <div class="w-6 h-6 rounded-lg bg-navy text-warmyellow flex items-center justify-center font-display font-extrabold text-[11px]">
+                בז
+              </div>
+              <span class="font-display font-bold text-xs text-navy">בזמן • עדכון חי</span>
+            </div>
+            <span class="text-[11px] font-semibold text-slate-400">עכשיו</span>
+          </div>
+          <!-- Dynamic Notification Body -->
+          <div id="lock-notif-content"></div>
+        </div>
+
+        <!-- Secondary Return-Trip Reminder Preview -->
+        <div class="bg-white/80 backdrop-blur-md text-navy rounded-2xl p-3.5 shadow-lg border border-white/60">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-turquoise"></span>
+              <span class="font-bold text-xs">תזכורת חזור מתוזמנת</span>
+            </div>
+            <span class="text-[10px] text-slate-500">15:50</span>
+          </div>
+          <p class="text-[11px] text-slate-600 mt-1">
+            נקפיץ לך התראה <span id="lock-return-offset" class="font-bold text-navy">10 דק׳</span> לפני סיום היום ביומן.
+          </p>
+        </div>
+      </div>
+
+      <!-- Lock Screen Bottom Controls -->
+      <div class="flex flex-col items-center gap-3">
+        <button onclick="toggleLockScreen()"
+          class="w-full py-3 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 text-white font-display font-bold text-xs transition-all cursor-pointer">
+          החלק או לחץ לפתיחת האפליקציה
+        </button>
+        <div class="w-32 h-1 bg-white/40 rounded-full"></div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- APP HEADER BAR                             -->
+    <!-- ========================================== -->
+    <header class="px-5 pt-2 pb-3 flex items-center justify-between border-b border-slate-200/70 bg-cream/90 backdrop-blur-xs z-20">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-navy text-warmyellow flex items-center justify-center font-display font-extrabold text-base shadow-xs">
+          בז
+        </div>
+        <div>
+          <h1 class="font-display font-extrabold text-lg text-navy leading-none tracking-tight">בזמן <span class="text-xs font-semibold text-turquoisedark">bazman</span></h1>
+          <p class="text-[11px] text-slate-500 mt-0.5">הלו״ז שלך מתוזמן אוטומטית</p>
+        </div>
+      </div>
+
+      <button onclick="toggleLockScreen()" title="תצוגת מסך נעילה"
+        class="w-9 h-9 rounded-2xl bg-white border border-slate-200 text-navy hover:bg-slate-50 flex items-center justify-center shadow-2xs transition-colors cursor-pointer">
+        <i class="fa-solid fa-bell text-sm text-turquoise"></i>
+      </button>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- DYNAMIC SCREEN CONTENT AREA                -->
+    <!-- ========================================== -->
+    <main id="app-content" class="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-4">
+      <!-- Populated dynamically via JS -->
+    </main>
+
+    <!-- ========================================== -->
+    <!-- BOTTOM NAVIGATION BAR (5 TABS)             -->
+    <!-- ========================================== -->
+    <nav class="bg-white border-t border-slate-200/80 px-2 pt-2 pb-5 flex items-center justify-around z-20">
+      <button onclick="switchTab('home')" id="nav-home" class="nav-item flex flex-col items-center gap-1 px-2 py-1.5 rounded-2xl transition-all text-navy cursor-pointer">
+        <i class="fa-solid fa-house text-base"></i>
+        <span class="text-[10px] font-bold">בית</span>
+      </button>
+
+      <button onclick="switchTab('calendar')" id="nav-calendar" class="nav-item flex flex-col items-center gap-1 px-2 py-1.5 rounded-2xl transition-all text-slate-400 hover:text-navy cursor-pointer">
+        <i class="fa-regular fa-calendar-check text-base"></i>
+        <span class="text-[10px] font-bold">יומן והתראות</span>
+      </button>
+
+      <button onclick="switchTab('live')" id="nav-live" class="nav-item flex flex-col items-center gap-1 px-2 py-1.5 rounded-2xl transition-all text-slate-400 hover:text-navy cursor-pointer">
+        <i class="fa-solid fa-route text-base"></i>
+        <span class="text-[10px] font-bold">מעקב חי</span>
+      </button>
+
+      <button onclick="switchTab('validate')" id="nav-validate" class="nav-item flex flex-col items-center gap-1 px-2 py-1.5 rounded-2xl transition-all text-slate-400 hover:text-navy cursor-pointer">
+        <i class="fa-solid fa-qrcode text-base"></i>
+        <span class="text-[10px] font-bold">תיקוף מהיר</span>
+      </button>
+
+      <button onclick="switchTab('admin')" id="nav-admin" class="nav-item flex flex-col items-center gap-1 px-2 py-1.5 rounded-2xl transition-all text-slate-400 hover:text-navy cursor-pointer">
+        <i class="fa-solid fa-sliders text-base"></i>
+        <span class="text-[10px] font-bold">ממשק ניהול</span>
+      </button>
+    </nav>
+
+    <!-- Home Indicator Bar -->
+    <div class="bg-white pb-2 flex justify-center">
+      <div class="w-32 h-1 bg-slate-300 rounded-full"></div>
+    </div>
+
+    <!-- Custom Toast Feedback Banner (No alert()) -->
+    <div id="toast-banner" class="hidden absolute bottom-24 left-4 right-4 bg-navy text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-3 z-40 fade-in">
+      <div class="w-7 h-7 rounded-full bg-turquoise/20 text-turquoise flex items-center justify-center shrink-0">
+        <i class="fa-solid fa-check text-xs"></i>
+      </div>
+      <span id="toast-message" class="text-xs font-medium leading-snug"></span>
+    </div>
+
+  </div>
+
+  <!-- JavaScript State & Interactive Logic -->
+  <script>
+    // Custom Toast Notification Helper (Replaces alert())
+    let toastTimeout = null;
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      const msgEl = document.getElementById('toast-message');
+      if (!banner || !msgEl) return;
+
+      msgEl.textContent = message;
+      banner.classList.remove('hidden');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3500);
+    }
+
+    // Application State
+    const appState = {
+      activeTab: 'home',
+      isLockScreenOpen: false,
+      isDelayed: false,
+      switchedToAlternative: false,
+      alertLeadMinutes: 10, // 5, 10, 15, 30
+      autoDelayRescue: true,
+      autoReturnTrip: true,
+      directionMode: 'outbound', // 'outbound' (הלוך) or 'return' (חזור)
+      validatedCount: 0,
+      selectedFavoriteId: 1,
+      savedPlaces: [
+        { id: 'home', label: 'בית', name: 'שד׳ בן גוריון 14, אשקלון', line: '420', eta: 6, icon: 'fa-house', favId: 1 },
+        { id: 'work', label: 'עבודה', name: 'קריית הממשלה / מרכז עסקים', line: '301', eta: 14, icon: 'fa-briefcase', favId: 3 },
+        { id: 'study', label: 'לימודים', name: 'המכללה האקדמית / אוניברסיטה', line: '420', eta: 10, icon: 'fa-graduation-cap', favId: 1 }
+      ],
+      editingPlaceId: null,
+      adminNotificationsSent: 1428,
+      adminFallbackSensitivity: 'high', // 'normal' or 'high'
+      adminActiveUsers: [
+        { id: 1, name: 'נועה לוי', role: 'סטודנטית', line: '420', status: 'מחוברת כעת', time: 'נכנסה לפני דקה', avatarBg: 'bg-teal-100 text-turquoisedark' },
+        { id: 2, name: 'עומר כהן', role: 'עובד', line: '301', status: 'מעקב חי', time: 'נכנס לפני 4 דק׳', avatarBg: 'bg-amber-100 text-amber-800' },
+        { id: 3, name: 'מאיה אברהם', role: 'חיילת', line: '18', status: 'בדרך לתחנה', time: 'נכנסה לפני 9 דק׳', avatarBg: 'bg-indigo-100 text-indigo-800' },
+        { id: 4, name: 'דניאל פרץ', role: 'תלמיד', line: '420', status: 'קיבל התראה', time: 'נכנס לפני 14 דק׳', avatarBg: 'bg-slate-200 text-navy' }
+      ],
+      adminReports: [
+        { id: 101, line: '420', issue: 'עיכוב ביציאה מהמסוף (עומס תנועה)', time: 'לפני 6 דק׳', resolved: false },
+        { id: 102, line: '8', issue: 'עיכוב של 10 דקות עקב עבודות בכביש', time: 'לפני 19 דק׳', resolved: false },
+        { id: 103, line: '18', issue: 'חסימת נתיב זמנית בשד׳ בן גוריון', time: 'לפני 42 דק׳', resolved: true }
+      ]
+    };
+
+    // Favorite lines data
+    const favoriteLines = [
+      { id: 1, line: '420', dest: 'מרכז הלימודים / מכללה', stop: 'שד׳ בן גוריון / הנשיא', distance: '120 מ׳ ממך', eta: 10, altLine: '421', altStop: 'רחוב הרצל (2 דק׳ הליכה)', altEta: 4, crowd: 'פנוי', crowdDesc: 'פנוי (מושבים זמינים)', crowdDot: 'bg-turquoise', crowdText: 'text-turquoisedark', crowdColor: 'text-turquoisedark bg-teal-50 border-teal-200' },
+      { id: 2, line: '18', dest: 'תחנה מרכזית / רכבת', stop: 'העצמאות / הרצל', distance: '210 מ׳ ממך', eta: 6, altLine: '14א', altStop: 'שד׳ ירושלים (3 דק׳ הליכה)', altEta: 9, crowd: 'בינוני', crowdDesc: 'בינוני (מקומות עמידה בודדים)', crowdDot: 'bg-amber-500', crowdText: 'text-amber-700', crowdColor: 'text-amber-700 bg-amber-50 border-amber-200' },
+      { id: 3, line: '301', dest: 'קריית הממשלה / עבודה', stop: 'מסוף צפון', distance: '340 מ׳ ממך', eta: 14, altLine: '305', altStop: 'רציף 4 סמוך (דקה הליכה)', altEta: 8, crowd: 'עמוס', crowdDesc: 'עמוס (תפוסה גבוהה)', crowdDot: 'bg-rose-500', crowdText: 'text-rose-700', crowdColor: 'text-rose-700 bg-rose-50 border-rose-200' }
+    ];
+
+    // Toggle inline editor for saved places (בית / עבודה / לימודים)
+    function toggleEditPlace(placeId, event) {
+      if (event) event.stopPropagation();
+      appState.editingPlaceId = appState.editingPlaceId === placeId ? null : placeId;
+      renderActiveScreen();
+    }
+
+    function savePlaceChanges(placeId) {
+      const place = appState.savedPlaces.find(p => p.id === placeId);
+      const nameInput = document.getElementById(`edit-place-name-${placeId}`);
+      const lineInput = document.getElementById(`edit-place-line-${placeId}`);
+      if (place && nameInput && lineInput) {
+        if (nameInput.value.trim()) place.name = nameInput.value.trim();
+        if (lineInput.value.trim()) place.line = lineInput.value.trim();
+        appState.editingPlaceId = null;
+        showToast(`יעד "${place.label}" עודכן בהצלחה!`);
+        renderActiveScreen();
+      }
+    }
+
+    // Select a specific favorite line and open Live Tracking synced to it
+    function openLiveForLine(lineId) {
+      appState.selectedFavoriteId = lineId;
+      appState.switchedToAlternative = false;
+      switchTab('live');
+    }
+
+    // Toggle Lock Screen Overlay
+    function toggleLockScreen() {
+      appState.isLockScreenOpen = !appState.isLockScreenOpen;
+      const overlay = document.getElementById('lock-screen-overlay');
+      const statusBar = document.getElementById('status-bar');
+      const lockBtnText = document.getElementById('lock-btn-text');
+
+      if (appState.isLockScreenOpen) {
+        overlay.classList.remove('hidden');
+        overlay.classList.add('fade-in');
+        statusBar.classList.remove('text-navy');
+        statusBar.classList.add('text-white');
+        lockBtnText.textContent = 'סגור מסך נעילה';
+      } else {
+        overlay.classList.add('hidden');
+        statusBar.classList.remove('text-white');
+        statusBar.classList.add('text-navy');
+        lockBtnText.textContent = 'הדמיית מסך נעילה';
+      }
+      renderLockScreenContent();
+    }
+
+    // Toggle Delay Simulation
+    function toggleDelaySimulation() {
+      appState.isDelayed = !appState.isDelayed;
+      if (!appState.isDelayed) {
+        appState.switchedToAlternative = false;
+      }
+
+      const delayBtn = document.getElementById('btn-toggle-delay');
+      const delayBtnText = document.getElementById('delay-btn-text');
+
+      if (appState.isDelayed) {
+        delayBtn.className = 'px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 bg-rose-600 text-white shadow-sm cursor-pointer';
+        delayBtnText.textContent = 'בטל עיכוב';
+        showToast('הופעלה הדמיית עיכוב: המערכת איתרה חלופה אוטומטית!');
+      } else {
+        delayBtn.className = 'px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 cursor-pointer';
+        delayBtnText.textContent = 'הדמיית עיכוב';
+        showToast('העיכוב בוטל והמסלול הרגיל חזר לפעול.');
+      }
+
+      renderLockScreenContent();
+      renderActiveScreen();
+    }
+
+    // Switch to Alternative Line (One-Tap Rescue) without forcing app navigation
+    function activateAlternativeRoute() {
+      const selected = favoriteLines.find(f => f.id === appState.selectedFavoriteId) || favoriteLines[0];
+      appState.switchedToAlternative = true;
+      showToast(`הופעלה החלופה המהירה ביותר: קו ${selected.altLine} (יוצא בעוד ${selected.altEta} דק׳)`);
+      renderLockScreenContent();
+      renderActiveScreen();
+    }
+
+    // Render Lock Screen Notification Content
+    function renderLockScreenContent() {
+      const container = document.getElementById('lock-notif-content');
+      const offsetLabel = document.getElementById('lock-return-offset');
+      if (offsetLabel) {
+        offsetLabel.textContent = `${appState.alertLeadMinutes} דק׳`;
+      }
+
+      if (appState.switchedToAlternative) {
+        container.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="px-2.5 py-1.5 rounded-xl bg-turquoise text-white font-display font-extrabold text-sm shrink-0 shadow-xs">
+              421
+            </div>
+            <div class="flex-1">
+              <div class="font-display font-bold text-sm text-navy">החלופה הופעלה • יוצאים עכשיו</div>
+              <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                קו 421 מגיע בעוד <span class="font-bold text-turquoisedark">4 דקות</span> לתחנת הרצל (2 דק׳ הליכה). תגיע בזמן ללא איחור!
+              </p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (appState.isDelayed) {
+        container.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <div>
+                <div class="font-display font-bold text-sm text-rose-700">עיכוב של 12 דקות בקו 420</div>
+                <p class="text-xs text-slate-700 mt-0.5 leading-relaxed">
+                  נמצאה חלופה מהירה: <span class="font-bold bg-warmyellowlight text-navy px-1.5 py-0.5 rounded">קו 421</span> בעוד 4 דקות מרחוב סמוך.
+                </p>
+              </div>
+            </div>
+            <div class="flex gap-2 pt-1">
+              <button onclick="activateAlternativeRoute()"
+                class="flex-1 py-2 px-3 rounded-xl bg-navy hover:bg-navylight text-white font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-wand-magic-sparkles text-warmyellow"></i>
+                <span>עבור לחלופה בלחיצה</span>
+              </button>
+              <button onclick="toggleLockScreen()"
+                class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">
+                פרטים
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="px-2.5 py-1.5 rounded-xl bg-warmyellow text-navy font-display font-extrabold text-sm shrink-0 shadow-xs">
+              420
+            </div>
+            <div class="flex-1">
+              <div class="font-display font-bold text-sm text-navy">קו 420 מגיע בעוד ${appState.alertLeadMinutes} דקות לתחנה</div>
+              <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                זמן לצאת לדרך • רמת עומס: <span class="font-bold text-turquoisedark">פנוי</span>. ההתראה מתעדכנת בזמן אמת.
+              </p>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Switch Navigation Tab
+    function switchTab(tabName) {
+      appState.activeTab = tabName;
+
+      // Update Nav Styling
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.remove('text-navy', 'bg-teal-50/80');
+        btn.classList.add('text-slate-400');
+      });
+      const activeBtn = document.getElementById(`nav-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-400');
+        activeBtn.classList.add('text-navy', 'bg-teal-50/80');
+      }
+
+      renderActiveScreen();
+    }
+
+    // Toggle Outbound / Return direction preview on Home
+    function setDirection(dir) {
+      appState.directionMode = dir;
+      renderActiveScreen();
+    }
+
+    // Update Alert Lead Time Pill
+    function setAlertLead(minutes) {
+      appState.alertLeadMinutes = minutes;
+      renderLockScreenContent();
+      renderActiveScreen();
+      showToast(`תזמון ההתראה עודכן ל-${minutes} דקות מראש`);
+    }
+
+    // Render Main Screen Content based on Active Tab
+    function renderActiveScreen() {
+      const container = document.getElementById('app-content');
+
+      if (appState.activeTab === 'home') {
+        const isOutbound = appState.directionMode === 'outbound';
+        const activeLine = appState.switchedToAlternative ? '421' : (isOutbound ? '420' : '420');
+        const activeEta = appState.switchedToAlternative ? '4' : (appState.isDelayed ? '22' : (isOutbound ? appState.alertLeadMinutes : '10'));
+        const activeStop = appState.switchedToAlternative ? 'הרצל / העצמאות (חלופי)' : (isOutbound ? 'שד׳ בן גוריון / הנשיא' : 'שער ראשי / תחנה מרכזית');
+        const activeDest = isOutbound ? 'הגעה ליעד ב-08:45' : 'חזרה הביתה ב-16:25';
+
+        container.innerHTML = `
+          <div class="space-y-4 fade-in">
+            <!-- Prominent Quick Destinations & Saved Places (בית / עבודה / לימודים) -->
+            <div class="bg-white rounded-3xl p-3.5 border border-slate-200/80 shadow-xs space-y-2.5">
+              <div class="flex items-center justify-between px-1">
+                <h2 class="font-display font-bold text-xs text-navy flex items-center gap-1.5">
+                  <i class="fa-solid fa-star text-warmyellow"></i>
+                  <span>יעדים מועדפים קבועים</span>
+                </h2>
+                <span class="text-[10px] text-slate-400">לחיצה לניווט • עריכה מהירה</span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                ${appState.savedPlaces.map(place => `
+                  <div onclick="openLiveForLine(${place.favId})"
+                    class="group relative bg-softbg hover:bg-teal-50/70 border border-slate-200/70 hover:border-turquoise/60 rounded-2xl p-2.5 transition-all cursor-pointer flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-1.5">
+                      <div class="w-7 h-7 rounded-xl bg-navy text-warmyellow flex items-center justify-center text-xs shadow-2xs">
+                        <i class="fa-solid ${place.icon}"></i>
+                      </div>
+                      <button onclick="toggleEditPlace('${place.id}', event)" title="הגדר יעד"
+                        class="w-6 h-6 rounded-lg bg-white/90 hover:bg-navy hover:text-white text-slate-400 flex items-center justify-center text-[10px] border border-slate-200/70 transition-colors cursor-pointer">
+                        <i class="fa-solid fa-pen"></i>
+                      </button>
+                    </div>
+                    <div>
+                      <div class="font-display font-bold text-xs text-navy leading-tight">${place.label}</div>
+                      <div class="text-[10px] text-slate-500 truncate mt-0.5">${place.name}</div>
+                    </div>
+                    <div class="mt-2 pt-1.5 border-t border-slate-200/60 flex items-center justify-between">
+                      <span class="text-[10px] font-display font-extrabold bg-warmyellow text-navy px-1.5 py-0.2 rounded-md">${place.line}</span>
+                      <span class="text-[10px] font-bold text-turquoisedark">${place.eta} דק׳</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+
+              ${appState.editingPlaceId ? (() => {
+                const p = appState.savedPlaces.find(item => item.id === appState.editingPlaceId);
+                return p ? `
+                  <div class="bg-cream border border-turquoise/40 rounded-2xl p-3 space-y-2 fade-in">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-display font-bold text-navy">הגדרת יעד: ${p.label}</span>
+                      <button onclick="toggleEditPlace('${p.id}')" class="text-[11px] text-slate-400 hover:text-navy cursor-pointer">סגור</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                      <input id="edit-place-name-${p.id}" type="text" value="${p.name}" placeholder="כתובת / מוסד לימודים"
+                        class="col-span-2 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-navy focus:outline-none focus:border-turquoise" />
+                      <input id="edit-place-line-${p.id}" type="text" value="${p.line}" placeholder="קו"
+                        class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-navy font-bold text-center focus:outline-none focus:border-turquoise" />
+                    </div>
+                    <button onclick="savePlaceChanges('${p.id}')"
+                      class="w-full py-1.5 rounded-xl bg-turquoise hover:bg-turquoisedark text-white font-display font-bold text-xs transition-colors cursor-pointer">
+                      שמור הגדרת ${p.label}
+                    </button>
+                  </div>
+                ` : '';
+              })() : ''}
+            </div>
+
+            <!-- Direction Toggle Pills (הלוך / חזור) -->
+            <div class="bg-white p-1.5 rounded-2xl border border-slate-200/70 flex items-center justify-between shadow-2xs">
+              <button onclick="setDirection('outbound')"
+                class="flex-1 py-2 rounded-xl text-xs font-display font-bold transition-all cursor-pointer ${isOutbound ? 'bg-navy text-white shadow-xs' : 'text-slate-500 hover:text-navy'}">
+                <i class="fa-solid fa-arrow-left ml-1 text-turquoise"></i>
+                נסיעת הלוך (בוקר)
+              </button>
+              <button onclick="setDirection('return')"
+                class="flex-1 py-2 rounded-xl text-xs font-display font-bold transition-all cursor-pointer ${!isOutbound ? 'bg-navy text-white shadow-xs' : 'text-slate-500 hover:text-navy'}">
+                <i class="fa-solid fa-rotate-left ml-1 text-warmyellow"></i>
+                נסיעת חזור (סיום לו״ז)
+              </button>
+            </div>
+
+            <!-- Automatic Delay Rescue Alert Card (Appears dynamically when delayed!) -->
+            ${appState.isDelayed && !appState.switchedToAlternative ? `
+              <div class="bg-rose-50 border-2 border-rose-200 rounded-3xl p-4 shadow-sm space-y-2.5 fade-in">
+                <div class="flex items-center justify-between">
+                  <span class="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    זוהה שיבוש בקו 420 (+12 דק׳)
+                  </span>
+                  <span class="text-[11px] font-bold bg-white text-rose-700 px-2 py-0.5 rounded-full border border-rose-200">חילוץ אוטומטי</span>
+                </div>
+                <p class="text-xs text-slate-700 leading-relaxed">
+                  כדי שלא תתעכב, המערכת מצאה עבורך מסלול עוקף מוכן: <strong class="text-navy">קו 421</strong> שיוצא בעוד <strong class="text-turquoisedark">4 דקות</strong> מרחוב סמוך.
+                </p>
+                <button onclick="activateAlternativeRoute()"
+                  class="w-full py-2.5 rounded-xl bg-navy hover:bg-navylight text-white font-display font-bold text-xs transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer">
+                  <i class="fa-solid fa-wand-magic-sparkles text-warmyellow"></i>
+                  <span>עבור למסלול החלופי עכשיו</span>
+                </button>
+              </div>
+            ` : ''}
+
+            <!-- Hero Next Synced Trip Card -->
+            <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm relative overflow-hidden">
+              <div class="flex items-center justify-between mb-3">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full ${appState.isDelayed && !appState.switchedToAlternative ? 'bg-rose-100 text-rose-700' : 'bg-teal-50 text-turquoisedark border border-teal-200'}">
+                  <span class="w-1.5 h-1.5 rounded-full ${appState.isDelayed && !appState.switchedToAlternative ? 'bg-rose-600' : 'bg-turquoise'} pulse-badge"></span>
+                  ${appState.switchedToAlternative ? 'מסלול חלופי פעיל' : (appState.isDelayed ? 'מעוכב בזמן אמת' : 'מסונכרן ליומן • בזמן')}
+                </span>
+                <span class="text-xs font-semibold text-slate-400">${activeDest}</span>
+              </div>
+
+              <div class="flex items-center justify-between my-2">
+                <div class="flex items-center gap-3">
+                  <div class="px-3.5 py-2 rounded-2xl bg-warmyellow text-navy font-display font-extrabold text-2xl shadow-xs">
+                    ${activeLine}
+                  </div>
+                  <div>
+                    <div class="font-display font-bold text-base text-navy">${activeStop}</div>
+                    <div class="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
+                      <span><i class="fa-solid fa-person-walking text-turquoise ml-1"></i>3 דק׳ הליכה</span>
+                      <span>•</span>
+                      <span class="text-turquoisedark font-semibold"><i class="fa-solid fa-users ml-1"></i>פנוי</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="text-left">
+                  <div class="font-display font-extrabold text-3xl ${appState.isDelayed && !appState.switchedToAlternative ? 'text-rose-600' : 'text-navy'} leading-none">
+                    ${activeEta}
+                  </div>
+                  <div class="text-[11px] font-bold text-slate-400 mt-1">דקות בתחנה</div>
+                </div>
+              </div>
+
+              <!-- Recommended Exit Bar -->
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2 text-xs">
+                  <div class="w-7 h-7 rounded-xl bg-navy/5 text-navy flex items-center justify-center">
+                    <i class="fa-solid fa-door-open text-turquoise"></i>
+                  </div>
+                  <div>
+                    <span class="text-slate-500">זמן יציאה מומלץ:</span>
+                    <strong class="text-navy font-display mr-1">${appState.switchedToAlternative ? 'צא עכשיו' : 'בעוד 6 דקות'}</strong>
+                  </div>
+                </div>
+
+                <button onclick="openLiveForLine(1)" class="text-xs font-bold text-turquoisedark hover:underline flex items-center gap-1 cursor-pointer">
+                  <span>מעקב חי</span>
+                  <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Lock Screen Proactive Feature Banner -->
+            <div onclick="toggleLockScreen()" class="bg-navy text-white rounded-3xl p-4 flex items-center justify-between shadow-sm cursor-pointer hover:bg-navylight transition-all">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-white/10 text-warmyellow flex items-center justify-center text-lg shrink-0">
+                  <i class="fa-solid fa-mobile-screen-button"></i>
+                </div>
+                <div>
+                  <div class="font-display font-bold text-xs">התראות חכמות למסך הנעילה</div>
+                  <div class="text-[11px] text-slate-300 mt-0.5">האפליקציה מקפיצה עדכון אוטומטית בלי לפתוח אותה</div>
+                </div>
+              </div>
+              <i class="fa-solid fa-chevron-left text-xs text-warmyellow shrink-0"></i>
+            </div>
+
+            <!-- Nearby Stations & Lines in Your Area -->
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs space-y-3">
+              <div class="flex items-center justify-between px-1">
+                <h2 class="font-display font-bold text-xs text-navy flex items-center gap-1.5">
+                  <i class="fa-solid fa-location-dot text-turquoise"></i>
+                  <span>תחנות וקווים באזור שלך</span>
+                </h2>
+                <span class="text-[10px] font-semibold text-turquoisedark bg-teal-50 px-2 py-0.5 rounded-full">זמן אמת • לפי מיקום</span>
+              </div>
+
+              <div class="space-y-2">
+                ${favoriteLines.map(item => `
+                  <div onclick="openLiveForLine(${item.id})" class="bg-softbg hover:bg-teal-50/70 rounded-2xl p-3 border border-slate-200/70 hover:border-turquoise/60 flex items-center justify-between transition-all cursor-pointer">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-11 h-9 rounded-xl bg-warmyellow text-navy font-display font-extrabold text-sm flex items-center justify-center shrink-0 shadow-2xs">
+                        ${item.line}
+                      </div>
+                      <div class="min-w-0">
+                        <div class="font-display font-bold text-xs text-navy truncate">${item.stop}</div>
+                        <div class="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
+                          <span class="truncate">${item.dest}</span>
+                          <span class="text-slate-300">•</span>
+                          <span class="text-turquoisedark font-bold shrink-0">${item.distance}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 mr-2">
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${item.crowdColor}">${item.crowd}</span>
+                      <div class="text-left min-w-[36px]">
+                        <span class="font-display font-extrabold text-sm text-navy block leading-none">${item.eta}</span>
+                        <span class="text-[10px] text-slate-400 font-semibold">דק׳</span>
+                      </div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (appState.activeTab === 'calendar') {
+        const leadOptions = [5, 10, 15, 30];
+
+        container.innerHTML = `
+          <div class="space-y-4 fade-in">
+            <!-- Header Card -->
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-xl bg-teal-50 text-turquoisedark flex items-center justify-center">
+                    <i class="fa-regular fa-calendar-check"></i>
+                  </div>
+                  <div>
+                    <h2 class="font-display font-bold text-sm text-navy">סנכרון יומן אוטומטי</h2>
+                    <p class="text-[11px] text-slate-500">Google Calendar מחובר ופעיל</p>
+                  </div>
+                </div>
+                <span class="text-[11px] font-bold bg-teal-50 text-turquoisedark px-2.5 py-1 rounded-full">מסונכרן</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                המערכת קוראת את זמני ההתחלה והסיום ביומן שלך ומחשבת אוטומטית מתי לשלוח התראה למסך הנעילה — הלוך וחזור.
+              </p>
+            </div>
+
+            <!-- Smart Alert Lead Time Selector Pills -->
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-display font-bold text-xs text-navy">מתי להקפיץ התראה למסך הנעילה?</span>
+                <span class="text-[11px] font-bold text-turquoisedark">${appState.alertLeadMinutes} דק׳ מראש</span>
+              </div>
+              <div class="grid grid-cols-4 gap-2">
+                ${leadOptions.map(min => `
+                  <button onclick="setAlertLead(${min})"
+                    class="py-2.5 rounded-xl font-display font-bold text-xs transition-all cursor-pointer ${appState.alertLeadMinutes === min ? 'bg-turquoise text-white shadow-xs' : 'bg-softbg text-navy hover:bg-slate-200/70'}">
+                    ${min} דק׳
+                  </button>
+                `).join('')}
+              </div>
+              <p class="text-[11px] text-slate-500">
+                תקף הן ליציאה בבוקר/צהריים והן להתראה לפני סיום השיעור או יום העבודה.
+              </p>
+            </div>
+
+            <!-- Daily Schedule Timeline (Outbound & Return) -->
+            <div class="space-y-2.5">
+              <h3 class="font-display font-bold text-xs text-navy px-1">הלו״ז שלך להיום (הלוך וחזור)</h3>
+
+              <!-- Outbound Trip -->
+              <div class="bg-white rounded-2xl p-3.5 border-r-4 border-turquoise shadow-2xs flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] font-bold text-turquoisedark">הלוך • התראה ב-08:10</div>
+                  <div class="font-display font-bold text-sm text-navy mt-0.5">הרצאה / יום עבודה (09:00)</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">קו 420 • יציאה מומלצת ב-08:20</div>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-teal-50 text-turquoisedark flex items-center justify-center">
+                  <i class="fa-solid fa-bell"></i>
+                </div>
+              </div>
+
+              <!-- Mid-day Event -->
+              <div class="bg-white/70 rounded-2xl p-3 border border-slate-200/60 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-xs font-bold text-slate-400">12:30</span>
+                  <span class="text-xs font-semibold text-slate-600">פגישת צוות / תרגול (ללא נסיעה)</span>
+                </div>
+                <span class="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">במקום</span>
+              </div>
+
+              <!-- Return Trip -->
+              <div class="bg-white rounded-2xl p-3.5 border-r-4 border-warmyellow shadow-2xs flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] font-bold text-amber-700">חזור • התראה ${appState.alertLeadMinutes} דק׳ לפני סיום (15:${60 - appState.alertLeadMinutes})</div>
+                  <div class="font-display font-bold text-sm text-navy mt-0.5">סיום היום וחזרה הביתה (16:00)</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">קו 420 חזור • תחנת שער ראשי</div>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-warmyellowlight text-amber-700 flex items-center justify-center">
+                  <i class="fa-solid fa-rotate-left"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- Automation Toggles -->
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-bold text-navy">חילוץ אוטומטי בעיכובים</div>
+                  <div class="text-[11px] text-slate-500">הצעת קו חלופי בלי לחפש לבד</div>
+                </div>
+                <button onclick="appState.autoDelayRescue = !appState.autoDelayRescue; renderActiveScreen()"
+                  class="w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer ${appState.autoDelayRescue ? 'bg-turquoise' : 'bg-slate-300'}">
+                  <div class="w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${appState.autoDelayRescue ? '-translate-x-5' : 'translate-x-0'}"></div>
+                </button>
+              </div>
+
+              <div class="border-t border-slate-100 pt-3 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-bold text-navy">התראת חזור לפני סיום אירוע</div>
+                  <div class="text-[11px] text-slate-500">קופץ למסך הנעילה בסוף השיעור/עבודה</div>
+                </div>
+                <button onclick="appState.autoReturnTrip = !appState.autoReturnTrip; renderActiveScreen()"
+                  class="w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer ${appState.autoReturnTrip ? 'bg-turquoise' : 'bg-slate-300'}">
+                  <div class="w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${appState.autoReturnTrip ? '-translate-x-5' : 'translate-x-0'}"></div>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (appState.activeTab === 'live') {
+        const selected = favoriteLines.find(f => f.id === appState.selectedFavoriteId) || favoriteLines[0];
+        const lineNum = appState.switchedToAlternative ? selected.altLine : selected.line;
+        const etaMin = appState.switchedToAlternative ? selected.altEta : (appState.isDelayed && selected.id === 1 ? '22' : selected.eta);
+        const boardingStop = appState.switchedToAlternative ? `${selected.altStop} (חלופי)` : `${selected.stop} (התחנה שלך)`;
+        const crowdDesc = appState.switchedToAlternative ? 'פנוי (מושבים זמינים)' : selected.crowdDesc;
+        const crowdDot = appState.switchedToAlternative ? 'bg-turquoise' : selected.crowdDot;
+        const crowdText = appState.switchedToAlternative ? 'text-turquoisedark' : selected.crowdText;
+
+        container.innerHTML = `
+          <div class="space-y-4 fade-in">
+            <!-- Clean 2D Live Route Header -->
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="px-3 py-1.5 rounded-xl bg-warmyellow text-navy font-display font-extrabold text-base">
+                    ${lineNum}
+                  </div>
+                  <div>
+                    <div class="font-display font-bold text-sm text-navy">מעקב מסלול חי ונקי</div>
+                    <div class="text-[11px] text-slate-500">עדכון GPS רציף • ללא פרסומות</div>
+                  </div>
+                </div>
+                <div class="text-left">
+                  <span class="font-display font-extrabold text-xl ${appState.isDelayed && selected.id === 1 && !appState.switchedToAlternative ? 'text-rose-600' : 'text-turquoisedark'}">${etaMin} דק׳</span>
+                  <span class="block text-[10px] text-slate-400">הגעה לתחנה</span>
+                </div>
+              </div>
+
+              <!-- Real-time Occupancy Meter -->
+              <div class="bg-softbg rounded-2xl p-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <i class="fa-solid fa-users text-navy text-xs"></i>
+                  <span class="text-xs font-bold text-navy">רמת עומס באוטובוס:</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full ${crowdDot}"></span>
+                  <span class="text-xs font-bold ${crowdText}">${crowdDesc}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Flat 2D Clean Route Stop Timeline -->
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs">
+              <h3 class="font-display font-bold text-xs text-navy mb-3">מיקום האוטובוס על הציר</h3>
+
+              <div class="relative pr-6 space-y-5 before:content-[''] before:absolute before:top-2 before:bottom-2 before:right-[11px] before:w-0.5 before:bg-slate-200">
+                <!-- Stop 1: Passed -->
+                <div class="relative flex items-center justify-between opacity-55">
+                  <div class="absolute -right-6 w-3 h-3 rounded-full bg-slate-300 border-2 border-white"></div>
+                  <div>
+                    <div class="text-xs font-bold text-slate-600">מסוף התחלה</div>
+                    <div class="text-[10px] text-slate-400">יצא בזמן • 08:02</div>
+                  </div>
+                  <span class="text-[10px] text-slate-400">עבר</span>
+                </div>
+
+                <!-- Stop 2: Current Bus Position -->
+                <div class="relative flex items-center justify-between bg-teal-50/70 p-2.5 rounded-2xl border border-teal-200/80">
+                  <div class="absolute -right-[29px] w-6 h-6 rounded-full bg-turquoise text-white flex items-center justify-center shadow-sm text-[11px]">
+                    <i class="fa-solid fa-bus"></i>
+                  </div>
+                  <div>
+                    <div class="text-xs font-bold text-navy">כיכר העצמאות (2 תחנות ממך)</div>
+                    <div class="text-[10px] text-turquoisedark font-semibold">${appState.isDelayed && selected.id === 1 && !appState.switchedToAlternative ? 'תנועה איטית באזור' : 'נסיעה חלקה בזמן'}</div>
+                  </div>
+                  <span class="text-[11px] font-display font-bold text-navy bg-warmyellow px-2 py-0.5 rounded-lg">כאן עכשיו</span>
+                </div>
+
+                <!-- Stop 3: User Boarding Stop -->
+                <div class="relative flex items-center justify-between">
+                  <div class="absolute -right-6 w-3.5 h-3.5 rounded-full bg-navy border-2 border-warmyellow"></div>
+                  <div>
+                    <div class="text-xs font-bold text-navy">${boardingStop}</div>
+                    <div class="text-[10px] text-slate-500">זמן הגעה משוער: בעוד ${etaMin} דקות</div>
+                  </div>
+                  <span class="text-[11px] font-bold text-turquoisedark">התחנה שלך</span>
+                </div>
+
+                <!-- Stop 4: Destination -->
+                <div class="relative flex items-center justify-between">
+                  <div class="absolute -right-6 w-3 h-3 rounded-full bg-slate-400 border-2 border-white"></div>
+                  <div>
+                    <div class="text-xs font-bold text-navy">יעד סופי (${selected.dest})</div>
+                    <div class="text-[10px] text-slate-500">הגעה מתוכננת: 08:45</div>
+                  </div>
+                  <i class="fa-solid fa-flag-checkered text-slate-400 text-xs"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pre-Calculated Alternative Lines Ready Below -->
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-xs text-navy">חלופות מוכנות מראש (למקרה עיכוב)</h3>
+                <span class="text-[10px] font-bold text-turquoisedark">זמין אוטומטית</span>
+              </div>
+
+              <div class="p-3 rounded-2xl bg-softbg flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="px-2.5 py-1 rounded-lg bg-navy text-warmyellow font-display font-bold text-xs">${selected.altLine}</span>
+                  <div>
+                    <div class="text-xs font-bold text-navy">${selected.altStop}</div>
+                    <div class="text-[10px] text-slate-500">מגיע בעוד ${selected.altEta} דקות • מסלול ישיר</div>
+                  </div>
+                </div>
+                <button onclick="activateAlternativeRoute()"
+                  class="px-3 py-1.5 rounded-xl bg-turquoise hover:bg-turquoisedark text-white font-bold text-[11px] transition-colors cursor-pointer">
+                  בחר
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (appState.activeTab === 'validate') {
+        container.innerHTML = `
+          <div class="space-y-4 fade-in">
+            <!-- Header Card -->
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 text-center shadow-2xs">
+              <h2 class="font-display font-bold text-base text-navy">תיקוף נסיעה מהיר</h2>
+              <p class="text-xs text-slate-500 mt-0.5">סרוק את קוד ה-QR באוטובוס בלי לעבור לאפליקציה אחרת</p>
+            </div>
+
+            <!-- QR Scanner Viewfinder Card -->
+            <div class="bg-navy rounded-3xl p-5 text-white flex flex-col items-center justify-center relative overflow-hidden shadow-md">
+              <div class="w-52 h-52 rounded-3xl border-2 border-turquoise/70 bg-slate-900/60 relative flex items-center justify-center mb-4">
+                <!-- Corner Brackets -->
+                <div class="absolute top-2 right-2 w-6 h-6 border-t-4 border-r-4 border-warmyellow rounded-tr-lg"></div>
+                <div class="absolute top-2 left-2 w-6 h-6 border-t-4 border-l-4 border-warmyellow rounded-tl-lg"></div>
+                <div class="absolute bottom-2 right-2 w-6 h-6 border-b-4 border-r-4 border-warmyellow rounded-br-lg"></div>
+                <div class="absolute bottom-2 left-2 w-6 h-6 border-b-4 border-l-4 border-warmyellow rounded-bl-lg"></div>
+
+                <!-- Animated Scanner Laser -->
+                <div class="scanner-laser"></div>
+
+                <i class="fa-solid fa-qrcode text-7xl text-white/90"></i>
+              </div>
+
+              <button onclick="simulateValidation()"
+                class="w-full py-3 rounded-2xl bg-turquoise hover:bg-turquoisedark text-white font-display font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-check-circle"></i>
+                <span>בצע תיקוף מהיר עכשיו</span>
+              </button>
+            </div>
+
+            <!-- Active Pass & Balance Card -->
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 flex items-center justify-between shadow-2xs">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-warmyellowlight text-navy flex items-center justify-center font-bold">
+                  <i class="fa-solid fa-id-card"></i>
+                </div>
+                <div>
+                  <div class="text-xs font-bold text-navy">פרופיל סטודנט / חופשי-חודשי</div>
+                  <div class="text-[11px] text-turquoisedark font-semibold">תקף לכל הקווים • יתרה: ₪48.50</div>
+                </div>
+              </div>
+              <span class="text-xs font-bold bg-softbg text-navy px-2.5 py-1 rounded-xl">
+                תוקף: ${appState.validatedCount}
+              </span>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Simulate Bus Fare Validation
+    function simulateValidation() {
+      appState.validatedCount += 1;
+      const line = appState.switchedToAlternative ? '421' : '420';
+      showToast(`הנסיעה בקו ${line} תוקפה בהצלחה! נסיעה טובה ובזמן.`);
+      renderActiveScreen();
+    }
+
+    // Admin Dashboard Helper Functions
+    function adminBroadcastLineAlert(lineNum, altLineNum) {
+      appState.adminNotificationsSent += 86;
+      if (lineNum === '420' && !appState.isDelayed) {
+        toggleDelaySimulation();
+      } else {
+        showToast(`הופצה התראת שיבוש יזומה לקו ${lineNum} עם חלופה אוטומטית (קו ${altLineNum}) לכלל הנוסעים!`);
+        renderActiveScreen();
+      }
+    }
+
+    function adminResolveReport(reportId) {
+      const report = appState.adminReports.find(r => r.id === reportId);
+      if (report && !report.resolved) {
+        report.resolved = true;
+        showToast(`דיווח על קו ${report.line} סומן כטופל ונשלח עדכון הרגעה לנוסעים.`);
+        renderActiveScreen();
+      }
+    }
+
+    function setAdminSensitivity(level) {
+      appState.adminFallbackSensitivity = level;
+      showToast(`רגישות מנגנון החילוץ האוטומטי עודכנה ל-${level === 'high' ? 'גבוהה (זיהוי מוקדם)' : 'רגילה'}`);
+      renderActiveScreen();
+    }
+
+    // Extend renderActiveScreen to support 'admin' tab without modifying existing tabs
+    const _originalRenderActiveScreen = renderActiveScreen;
+    renderActiveScreen = function () {
+      if (appState.activeTab !== 'admin') {
+        return _originalRenderActiveScreen();
+      }
+
+      const container = document.getElementById('app-content');
+      const leadOptions = [5, 10, 15, 30];
+
+      container.innerHTML = `
+        <div class="space-y-4 fade-in">
+          <!-- Admin Header Banner -->
+          <div class="bg-navy text-white rounded-3xl p-4 shadow-sm flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-white/10 text-warmyellow flex items-center justify-center text-lg shrink-0">
+                <i class="fa-solid fa-shield-halved"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="font-display font-bold text-sm">ממשק ניהול ובקרה (Admin)</h2>
+                  <span class="text-[10px] font-bold bg-turquoise text-white px-2 py-0.5 rounded-full">פעיל</span>
+                </div>
+                <p class="text-[11px] text-slate-300 mt-0.5">שליטה בזמן אמת בהתראות, קווים וכללי אוטומציה</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 1. System Overview & KPIs -->
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-white rounded-2xl p-3 border border-slate-200/80 text-center shadow-2xs">
+              <div class="text-[10px] font-bold text-slate-400">נוסעים פעילים</div>
+              <div class="font-display font-extrabold text-lg text-navy mt-0.5">3,840</div>
+              <div class="text-[10px] font-bold text-turquoisedark mt-0.5">+12% היום</div>
+            </div>
+            <div class="bg-white rounded-2xl p-3 border border-slate-200/80 text-center shadow-2xs">
+              <div class="text-[10px] font-bold text-slate-400">התראות מסך נעילה</div>
+              <div class="font-display font-extrabold text-lg text-navy mt-0.5">${appState.adminNotificationsSent.toLocaleString()}</div>
+              <div class="text-[10px] font-bold text-turquoisedark mt-0.5">נשלחו אוטומטית</div>
+            </div>
+            <div class="bg-white rounded-2xl p-3 border border-slate-200/80 text-center shadow-2xs">
+              <div class="text-[10px] font-bold text-slate-400">חלופות שאומצו</div>
+              <div class="font-display font-extrabold text-lg text-navy mt-0.5">91%</div>
+              <div class="text-[10px] font-bold text-amber-600 mt-0.5">מניעת איחורים</div>
+            </div>
+          </div>
+
+          <!-- 1.5 Active Users & Live Entry Monitor -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-xs text-navy flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-turquoise pulse-badge"></span>
+                <span>משתמשים פעילים וכניסות אחרונות</span>
+              </h3>
+              <span class="text-[10px] font-bold bg-teal-50 text-turquoisedark px-2 py-0.5 rounded-full">מעקב בזמן אמת</span>
+            </div>
+
+            <div class="space-y-2">
+              ${appState.adminActiveUsers.map(u => `
+                <div class="p-2.5 rounded-2xl bg-softbg border border-slate-200/60 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl ${u.avatarBg} font-display font-bold text-xs flex items-center justify-center shrink-0">
+                      ${u.name.charAt(0)}
+                    </div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-navy truncate">${u.name}</span>
+                        <span class="text-[9px] font-semibold bg-white text-slate-600 px-1.5 py-0.2 rounded-md border border-slate-200/70">${u.role}</span>
+                      </div>
+                      <div class="text-[10px] text-slate-500 mt-0.5">${u.time} • <span class="text-turquoisedark font-semibold">${u.status}</span></div>
+                    </div>
+                  </div>
+                  <div class="text-left shrink-0">
+                    <span class="text-[10px] font-display font-extrabold bg-warmyellow text-navy px-2 py-0.5 rounded-lg">קו ${u.line}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- 2. Line & Disruption Management -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-xs text-navy">ניהול קווים והפצת התראות יזומות</h3>
+              <span class="text-[10px] font-bold text-slate-400">שידור מיידי למסך הנעילה</span>
+            </div>
+
+            <!-- Line 420 Row -->
+            <div class="p-3 rounded-2xl bg-softbg flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2.5 py-1 rounded-xl bg-warmyellow text-navy font-display font-extrabold text-xs">420</span>
+                <div>
+                  <div class="text-xs font-bold text-navy">שד׳ בן גוריון ⇄ מרכז לימודים</div>
+                  <div class="text-[10px] font-semibold ${appState.isDelayed ? 'text-rose-600' : 'text-turquoisedark'}">
+                    ${appState.isDelayed ? 'סטטוס: בהפצת התראת עיכוב (+12 דק׳)' : 'סטטוס: פעיל בזמן • חלופה: קו 421'}
+                  </div>
+                </div>
+              </div>
+              <button onclick="adminBroadcastLineAlert('420', '421')"
+                class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all shrink-0 cursor-pointer ${appState.isDelayed ? 'bg-rose-600 text-white' : 'bg-navy text-white hover:bg-navylight'}">
+                ${appState.isDelayed ? 'בטל שיבוש' : 'שדר עיכוב'}
+              </button>
+            </div>
+
+            <!-- Line 8 Row -->
+            <div class="p-3 rounded-2xl bg-softbg flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2.5 py-1 rounded-xl bg-warmyellowlight border border-warmyellow/60 text-navy font-display font-extrabold text-xs">8</span>
+                <div>
+                  <div class="text-xs font-bold text-navy">מסוף מרכזי ⇄ תחנת רכבת</div>
+                  <div class="text-[10px] text-slate-500">סטטוס: תקין • חלופה אוטומטית: קו 18</div>
+                </div>
+              </div>
+              <button onclick="adminBroadcastLineAlert('8', '18')"
+                class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-navy text-navy text-[11px] font-bold transition-all shrink-0 cursor-pointer">
+                הפץ חלופה
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. Alert & Automation Engine Rules -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-display font-bold text-xs text-navy">ברירת מחדל להתראה לפני יציאה/סיום</span>
+              <span class="text-[11px] font-bold text-turquoisedark">${appState.alertLeadMinutes} דק׳</span>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1.5">
+              ${leadOptions.map(min => `
+                <button onclick="setAlertLead(${min})"
+                  class="py-2 rounded-xl font-display font-bold text-xs transition-all cursor-pointer ${appState.alertLeadMinutes === min ? 'bg-turquoise text-white shadow-2xs' : 'bg-softbg text-navy hover:bg-slate-200/70'}">
+                  ${min} דק׳
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold text-navy">רגישות מנוע חילוץ אוטומטי</div>
+                <div class="text-[10px] text-slate-500">מתי להציע קו חלופי לפני יציאה</div>
+              </div>
+              <div class="flex bg-softbg p-1 rounded-xl">
+                <button onclick="setAdminSensitivity('normal')"
+                  class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${appState.adminFallbackSensitivity === 'normal' ? 'bg-navy text-white' : 'text-slate-500'}">
+                  רגילה
+                </button>
+                <button onclick="setAdminSensitivity('high')"
+                  class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${appState.adminFallbackSensitivity === 'high' ? 'bg-navy text-white' : 'text-slate-500'}">
+                  מוקדמת
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. User Feedback & Service Reports -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-xs text-navy">דיווחי משתמשים ותקלות מהשטח</h3>
+              <span class="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
+                ${appState.adminReports.filter(r => !r.resolved).length} פתוחים
+              </span>
+            </div>
+
+            <div class="space-y-2">
+              ${appState.adminReports.map(rep => `
+                <div class="p-3 rounded-2xl border ${rep.resolved ? 'bg-slate-50/70 border-slate-200/60 opacity-75' : 'bg-softbg border-slate-200/80'} flex items-center justify-between gap-2">
+                  <div class="flex items-start gap-2.5">
+                    <span class="px-2 py-0.5 rounded-lg bg-navy text-warmyellow font-display font-bold text-[11px] shrink-0 mt-0.5">${rep.line}</span>
+                    <div>
+                      <div class="text-xs font-bold text-navy">${rep.issue}</div>
+                      <div class="text-[10px] text-slate-400 mt-0.5">${rep.time}</div>
+                    </div>
+                  </div>
+                  ${rep.resolved ? `
+                    <span class="text-[10px] font-bold text-turquoisedark bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-xl shrink-0">
+                      <i class="fa-solid fa-check ml-1"></i>טופל
+                    </span>
+                  ` : `
+                    <button onclick="adminResolveReport(${rep.id})"
+                      class="px-2.5 py-1.5 rounded-xl bg-turquoise hover:bg-turquoisedark text-white font-bold text-[10px] transition-colors shrink-0 cursor-pointer">
+                      סמן כטופל
+                    </button>
+                  `}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    };
+
+    // Initialize Application on Window Load
+    window.onload = function () {
+      renderLockScreenContent();
+      switchTab('home');
+    };
+  </script>
+</body>
+</html>
