@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>בזמן (bazman) - תזמון תחבורה ציבורית חכם</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+  />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Assistant', 'Rubik', 'sans-serif'],
+            display: ['Rubik', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF9F6',
+            softbg: '#F4F6F9',
+            navy: '#0F294A',
+            navylight: '#1E3A5F',
+            turquoise: '#14B8A6',
+            turquoisedark: '#0D9488',
+            warmyellow: '#FBBF24',
+            warmyellowlight: '#FEF3C7',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background: radial-gradient(circle at top right, #e2e8f0, #cbd5e1);
+      font-family: 'Assistant', sans-serif;
+      color: #0F294A;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.06); opacity: 0.85; }
+    }
+    .pulse-badge {
+      animation: pulseSoft 2s infinite ease-in-out;
+    }
+    @keyframes scanLine {
+      0% { top: 12%; }
+      50% { top: 84%; }
+      100% { top: 12%; }
+    }
+    .scanner-laser {
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #14B8A6, #FBBF24, #14B8A6, transparent);
+      box-shadow: 0 0 12px #14B8A6;
+      animation: scanLine 2.4s infinite ease-in-out;
+    }
+  </style>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-6">
+
+  <!-- Top Interactive Control Bar -->
+  <div class="w-full max-w-md mb-4 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-xl bg-navy text-warmyellow flex items-center justify-center font-display font-bold text-sm shadow-sm">
+        בז
+      </div>
+      <div>
+        <div class="text-xs font-bold text-navy leading-tight">בקרת הדגמה אינטראקטיבית</div>
+        <div class="text-[11px] text-slate-500">בדוק התראות מסך נעילה ועיכובים</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="btn-toggle-lock" onclick="toggleLockScreen()"
+        class="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 bg-navy text-white hover:bg-navylight shadow-sm cursor-pointer">
+        <i class="fa-solid fa-lock text-warmyellow"></i>
+        <span id="lock-btn-text">הדמיית מסך נעילה</span>
+      </button>
+
+      <button id="btn-toggle-delay" onclick="toggleDelaySimulation()"
+        class="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 cursor-pointer">
+        <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+        <span id="delay-btn-text">הדמיית עיכוב</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- iPhone-Style Mobile Frame -->
+  <div class="relative w-full max-w-[390px] h-[780px] max-h-[86vh] bg-cream rounded-[46px] shadow-[0_25px_60px_-15px_rgba(15,41,74,0.35)] border-[10px] border-slate-900 overflow-hidden flex flex-col">
+
+    <!-- Dynamic Island / Notch -->
+    <div class="absolute top-2.5 left-1/2 -translate-x-1/2 w-28 h-6 bg-slate-900 rounded-full z-50 flex items-center justify-between px-3">
+      <div class="w-2 h-2 rounded-full bg-slate-800"></div>
+      <div class="w-2.5 h-2.5 rounded-full bg-indigo-950 border border-slate-700"></div>
+    </div>
+
+    <!-- iOS Status Bar -->
+    <div id="status-bar" class="pt-3 px-6 pb-2 flex items-center justify-between text-[12px] font-bold text-navy z-40 select-none transition-colors">
+      <span>08:12</span>
+      <div class="flex items-center gap-1.5">
+        <i class="fa-solid fa-signal text-[11px]"></i>
+        <i class="fa-solid fa-wifi text-[11px]"></i>
+        <i class="fa-solid fa-battery-full text-[13px] text-turquoise"></i>
+      </div>
+    </div>
+
+    <!-- LOCK SCREEN OVERLAY -->
+    <div id="lock-screen-overlay" class="hidden absolute inset-0 bg-gradient-to-b from-slate-950 via-navy to-slate-900 text-white z-30 flex flex-col justify-between p-5 pt-14 pb-8 select-none">
+      <div class="text-center mt-2">
+        <div class="text-xs font-medium text-slate-300">יום ראשון, 29 בנובמבר</div>
+        <div class="font-display font-extrabold text-6xl tracking-tight text-white mt-1">08:12</div>
+      </div>
+
+      <div class="space-y-3 my-auto">
+        <div class="bg-white/95 backdrop-blur-xl text-navy rounded-3xl p-4 shadow-2xl border border-white">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <div class="w-6 h-6 rounded-lg bg-navy text-warmyellow flex items-center justify-center font-display font-extrabold text-[11px]">בז</div>
+              <span class="font-display font-bold text-xs text-navy">בזמן • עדכון חי</span>
+            </div>
+            <span class="text-[11px] font-semibold text-slate-400">עכשיו</span>
+          </div>
+          <div id="lock-notif-content"></div>
+        </div>
+
+        <div class="bg-white/80 backdrop-blur-md text-navy rounded-2xl p-3.5 shadow-lg border border-white/60">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-turquoise"></span>
+              <span class="font-bold text-xs">תזכורת חזור מתוזמנת</span>
+            </div>
+            <span class="text-[10px] text-slate-500">15:50</span>
+          </div>
+          <p class="text-[11px] text-slate-600 mt-1">
+            נקפיץ לך התראה <span id="lock-return-offset" class="font-bold text-navy">10 דק׳</span> לפני סיום היום ביומן.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center gap-3">
+        <button onclick="toggleLockScreen()"
+          class="w-full py-3 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 text-white font-display font-bold text-xs transition-all cursor-pointer">
+          החלק או לחץ לפתיחת האפליקציה
+        </button>
+        <div class="w-32 h-1 bg-white/40 rounded-full"></div>
+      </div>
+    </div>
+
+    <!-- APP HEADER BAR -->
+    <header class="px-5 pt-2 pb-3 flex items-center justify-between border-b border-slate-200/70 bg-cream/90 backdrop-blur-sm z-20">
+      <div class="flex items-center gap-2.5">
+        <div ondblclick="openHiddenAdminGate()" title="בזמן (לחיצה כפולה לממשק ניהול)"
+          class="w-9 h-9 rounded-2xl bg-navy text-warmyellow flex items-center justify-center font-display font-extrabold text-base shadow-sm select-none cursor-pointer">
+          בז
+        </div>
+        <div>
+          <h1 class="font-display font-extrabold text-lg text-navy leading-none tracking-tight">
+            בזמן <span class="text-xs font-semibold text-turquoisedark">bazman</span>
+          </h1>
+          <p class="text-[11px] text-slate-500 mt-0.5">הלו״ז שלך מתוזמן אוטומטית</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button onclick="openRavKavModal()" title="ניהול רב-קו והטענה מהירה"
+          class="h-9 px-2.5 rounded-2xl bg-white border border-slate-200 hover:border-turquoise text-navy hover:bg-teal-50/50 flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer">
+          <i class="fa-solid fa-wallet text-xs text-turquoisedark"></i>
+          <span id="header-ravkav-balance" class="font-display font-extrabold text-[11px] text-navy">₪49</span>
+        </button>
+
+        <button onclick="toggleLockScreen()" title="תצוגת מסך נעילה"
+          class="w-9 h-9 rounded-2xl bg-white border border-slate-200 text-navy hover:bg-slate-50 flex items-center justify-center shadow-sm transition-colors cursor-pointer">
+          <i class="fa-solid fa-bell text-sm text-turquoise"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- DYNAMIC SCREEN CONTENT AREA -->
+    <main id="app-content" class="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-4"></main>
+
+    <!-- BOTTOM NAVIGATION BAR -->
+    <nav class="bg-white border-t border-slate-200/80 px-3 pt-2 pb-5 flex items-center justify-around z-20">
+      <button onclick="switchTab('home')" id="nav-home" class="nav-item flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl transition-all text-navy cursor-pointer">
+        <i class="fa-solid fa-house text-base"></i>
+        <span class="text-[11px] font-bold">בית</span>
+      </button>
+
+      <button onclick="switchTab('calendar')" id="nav-calendar" class="nav-item flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl transition-all text-slate-400 hover:text-navy cursor-pointer">
+        <i class="fa-regular fa-calendar-check text-base"></i>
+        <span class="text-[11px] font-bold">יומן והתראות</span>
+      </button>
+
+      <button onclick="switchTab('live')" id="nav-live" class="nav-item flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl transition-all text-slate-400 hover:text-navy cursor-pointer">
+        <i class="fa-solid fa-route text-base"></i>
+        <span class="text-[11px] font-bold">מעקב חי</span>
+      </button>
+
+      <button onclick="switchTab('validate')" id="nav-validate" class="nav-item flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl transition-all text-slate-400 hover:text-navy cursor-pointer">
+        <i class="fa-solid fa-qrcode text-base"></i>
+        <span class="text-[11px] font-bold">תיקוף מהיר</span>
+      </button>
+    </nav>
+
+    <!-- Home Indicator Bar -->
+    <div class="bg-white pb-2 flex justify-center">
+      <div class="w-32 h-1 bg-slate-300 rounded-full"></div>
+    </div>
+
+    <!-- RAV-KAV POPUP MODAL -->
+    <div id="ravkav-modal-root" class="hidden absolute inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end justify-center fade-in" onclick="closeRavKavModal()"></div>
+
+    <!-- Toast Feedback Banner -->
+    <div id="toast-banner" class="hidden absolute bottom-24 left-4 right-4 bg-navy text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-3 z-[60] fade-in">
+      <div class="w-7 h-7 rounded-full bg-turquoise/20 text-turquoise flex items-center justify-center shrink-0">
+        <i class="fa-solid fa-check text-xs"></i>
+      </div>
+      <span id="toast-message" class="text-xs font-medium leading-snug"></span>
+    </div>
+  </div>
+
+  <!-- Firebase + App Interactive Module -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
+    import {
+      addDoc,
+      collection,
+      doc,
+      getDocFromServer,
+      increment,
+      initializeFirestore,
+      limit,
+      onSnapshot,
+      orderBy,
+      query,
+      serverTimestamp,
+      setDoc,
+      updateDoc,
+      writeBatch,
+    } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: 'AIzaSyAOEoKM-lW_BLmIja_quLlCHYG9Ec8GK7g',
+      authDomain: 'bazman-9fec1.firebaseapp.com',
+      projectId: 'bazman-9fec1',
+      storageBucket: 'bazman-9fec1.firebasestorage.app',
+      messagingSenderId: '402990533231',
+      appId: '1:402990533231:web:e9498d82b68da7a8bd5b9a',
+      measurementId: 'G-8ZT43NY6JT',
+    };
+
+    const firebaseApp = initializeApp(firebaseConfig);
+    const db = initializeFirestore(firebaseApp, {
+      experimentalAutoDetectLongPolling: true,
+    });
+
+    const favoriteLines = [
+      { id: 1, line: '420', dest: 'מרכז הלימודים / מכללה', stop: 'שד׳ בן גוריון / הנשיא', distance: '120 מ׳ ממך', eta: 10, altLine: '421', altStop: 'רחוב הרצל (2 דק׳ הליכה)', altEta: 4, crowd: 'פנוי', crowdDesc: 'פנוי (מושבים זמינים)', crowdDot: 'bg-turquoise', crowdText: 'text-turquoisedark', crowdColor: 'text-turquoisedark bg-teal-50 border-teal-200' },
+      { id: 2, line: '18', dest: 'תחנה מרכזית / רכבת', stop: 'העצמאות / הרצל', distance: '210 מ׳ ממך', eta: 6, altLine: '14א', altStop: 'שד׳ ירושלים (3 דק׳ הליכה)', altEta: 9, crowd: 'בינוני', crowdDesc: 'בינוני (מקומות עמידה בודדים)', crowdDot: 'bg-amber-500', crowdText: 'text-amber-700', crowdColor: 'text-amber-700 bg-amber-50 border-amber-200' },
+      { id: 3, line: '301', dest: 'קריית הממשלה / עבודה', stop: 'מסוף צפון', distance: '340 מ׳ ממך', eta: 14, altLine: '305', altStop: 'רציף 4 סמוך (דקה הליכה)', altEta: 8, crowd: 'עמוס', crowdDesc: 'עמוס (תפוסה גבוהה)', crowdDot: 'bg-rose-500', crowdText: 'text-rose-700', crowdColor: 'text-rose-700 bg-rose-50 border-rose-200' },
+    ];
+
+    const PROFILE_META = {
+      student: { label: 'סטודנט מורחב', short: 'סטודנט', badge: '50% הנחה', discountPct: 50, monthlyPrice: 112.5 },
+      youth: { label: 'נוער / תלמיד', short: 'נוער / תלמיד', badge: '50% הנחה', discountPct: 50, monthlyPrice: 112.5 },
+      regular: { label: 'פרופיל רגיל', short: 'רגיל', badge: 'תעריף מלא', discountPct: 0, monthlyPrice: 225 },
+    };
+
+    const appState = {
+      activeTab: 'home',
+      isLockScreenOpen: false,
+      isDelayed: false,
+      switchedToAlternative: false,
+      alertLeadMinutes: 10,
+      autoDelayRescue: true,
+      autoReturnTrip: true,
+      directionMode: 'outbound',
+      validatedCount: 0,
+      selectedFavoriteId: 1,
+      homeSearchQuery: '',
+      isAdminAuthenticated: false,
+      adminPinCode: '1234',
+      editingPlaceId: null,
+      showLiveReportForm: false,
+      adminNotificationsSent: 1428,
+      adminFallbackSensitivity: 'high',
+      firestoreError: null,
+      seeding: false,
+      // Rav-Kav state
+      isRavKavOpen: false,
+      ravKavBalance: 48.5,
+      ravKavProfile: 'student',
+      ravKavHasMonthlyPass: true,
+      ravKavAutoAlert: true,
+      ravKavChargeMode: 'topup',
+      ravKavSelectedAmount: 50,
+      ravKavCustomAmount: '',
+      ravKavScanning: false,
+      ravKavTransactions: [
+        { id: 'rk-1', type: 'topup', title: 'הטענת ערך צבור (הנחת סטודנט)', amount: 50, time: 'אתמול • 18:40', createdAtMs: Date.now() - 18 * 3600000 },
+        { id: 'rk-2', type: 'ride', title: 'תיקוף נסיעה • קו 420', amount: 0, time: 'אתמול • 08:22', createdAtMs: Date.now() - 24 * 3600000 },
+      ],
+      savedPlaces: [
+        { id: 'home', label: 'בית', name: 'שד׳ בן גוריון 14, אשקלון', line: '420', eta: 6, icon: 'home', favId: 1 },
+        { id: 'work', label: 'עבודה', name: 'קריית הממשלה / מרכז עסקים', line: '301', eta: 14, icon: 'work', favId: 3 },
+        { id: 'study', label: 'לימודים', name: 'המכללה האקדמית / אוניברסיטה', line: '420', eta: 10, icon: 'study', favId: 1 },
+      ],
+      adminActiveUsers: [
+        { id: 'user-1', name: 'נועה לוי', role: 'סטודנטית', line: '420', status: 'מחוברת כעת', time: 'נכנסה לפני דקה', avatarBg: 'bg-teal-100 text-turquoisedark' },
+        { id: 'user-2', name: 'עומר כהן', role: 'עובד', line: '301', status: 'מעקב חי', time: 'נכנס לפני 4 דק׳', avatarBg: 'bg-amber-100 text-amber-800' },
+        { id: 'user-3', name: 'מאיה אברהם', role: 'חיילת', line: '18', status: 'בדרך לתחנה', time: 'נכנסה לפני 9 דק׳', avatarBg: 'bg-indigo-100 text-indigo-800' },
+        { id: 'user-4', name: 'דניאל פרץ', role: 'תלמיד', line: '420', status: 'קיבל התראה', time: 'נכנס לפני 14 דק׳', avatarBg: 'bg-slate-200 text-navy' },
+      ],
+      adminReports: [
+        { id: 'rep-101', line: '420', issue: 'עיכוב ביציאה מהמסוף (עומס תנועה)', time: 'לפני 6 דק׳', resolved: false, createdAtMs: Date.now() - 6 * 60000 },
+        { id: 'rep-102', line: '8', issue: 'עיכוב של 10 דקות עקב עבודות בכביש', time: 'לפני 19 דק׳', resolved: false, createdAtMs: Date.now() - 19 * 60000 },
+        { id: 'rep-103', line: '18', issue: 'חסימת נתיב זמנית בשד׳ בן גוריון', time: 'לפני 42 דק׳', resolved: true, createdAtMs: Date.now() - 42 * 60000 },
+      ],
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function placeFaIcon(icon) {
+      if (icon === 'work' || icon === 'fa-briefcase') return 'fa-briefcase';
+      if (icon === 'study' || icon === 'fa-graduation-cap') return 'fa-graduation-cap';
+      return 'fa-house';
+    }
+
+    function formatTimeNow() {
+      const now = new Date();
+      return `היום • ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    let toastTimeout = null;
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      const msgEl = document.getElementById('toast-message');
+      if (!banner || !msgEl) return;
+      msgEl.textContent = message;
+      banner.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => banner.classList.add('hidden'), 3500);
+    }
+
+    function updateHeaderBalance() {
+      const el = document.getElementById('header-ravkav-balance');
+      if (el) el.textContent = `₪${appState.ravKavBalance.toFixed(0)}`;
+    }
+
+    function updateDelayButtonUI() {
+      const delayBtn = document.getElementById('btn-toggle-delay');
+      const delayBtnText = document.getElementById('delay-btn-text');
+      if (!delayBtn || !delayBtnText) return;
+      if (appState.isDelayed) {
+        delayBtn.className = 'px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 bg-rose-600 text-white shadow-sm cursor-pointer';
+        delayBtnText.textContent = 'בטל עיכוב';
+      } else {
+        delayBtn.className = 'px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 cursor-pointer';
+        delayBtnText.textContent = 'הדמיית עיכוב';
+      }
+    }
+
+    function formatFirestoreError(err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.toLowerCase().includes('permission') || msg.toLowerCase().includes('insufficient')) {
+        return 'חוקי האבטחה (Firestore Rules) בפרויקט bazman-9fec1 חוסמים קריאה/כתיבה. יש לאפשר גישה ב-Firebase Console.';
+      }
+      if (msg.toLowerCase().includes('offline') || msg.toLowerCase().includes('timed out')) {
+        return 'מסד הנתונים Cloud Firestore לא זמין כרגע בפרויקט bazman-9fec1. בדקי חיבור או הרשאות ב-Firebase Console.';
+      }
+      return 'לא ניתן לסנכרן כרגע עם Firestore — הנתונים נשמרים מקומית בינתיים.';
+    }
+
+    async function persistConfigPatch(patch) {
+      Object.assign(appState, patch);
+      updateHeaderBalance();
+      updateDelayButtonUI();
+      try {
+        await setDoc(doc(db, 'system_config', 'main'), { ...patch, updatedAt: serverTimestamp() }, { merge: true });
+        appState.firestoreError = null;
+      } catch (err) {
+        appState.firestoreError = formatFirestoreError(err);
+      }
+    }
+
+    let activeUnsubs = [];
+    async function connectFirestore() {
+      activeUnsubs.forEach((u) => u());
+      activeUnsubs = [];
+      try {
+        await new Promise((resolve, reject) => {
+          const t = setTimeout(() => reject(new Error('timed out')), 6000);
+          getDocFromServer(doc(db, 'test', 'connection'))
+            .then((v) => { clearTimeout(t); resolve(v); })
+            .catch((e) => { clearTimeout(t); reject(e); });
+        });
+        appState.firestoreError = null;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes('offline') || msg.includes('timed out')) {
+          appState.firestoreError = formatFirestoreError(err);
+          renderActiveScreen();
+          return;
+        }
+      }
+
+      const onErr = (err) => {
+        appState.firestoreError = formatFirestoreError(err);
+        if (appState.activeTab === 'admin') renderActiveScreen();
+      };
+
+      activeUnsubs.push(
+        onSnapshot(doc(db, 'system_config', 'main'), (snap) => {
+          if (!snap.exists()) return;
+          const d = snap.data();
+          if (typeof d.isDelayed === 'boolean') appState.isDelayed = d.isDelayed;
+          if (typeof d.alertLeadMinutes === 'number') appState.alertLeadMinutes = d.alertLeadMinutes;
+          if (typeof d.autoDelayRescue === 'boolean') appState.autoDelayRescue = d.autoDelayRescue;
+          if (typeof d.autoReturnTrip === 'boolean') appState.autoReturnTrip = d.autoReturnTrip;
+          if (typeof d.validatedCount === 'number') appState.validatedCount = d.validatedCount;
+          if (typeof d.adminNotificationsSent === 'number') appState.adminNotificationsSent = d.adminNotificationsSent;
+          if (d.adminFallbackSensitivity === 'normal' || d.adminFallbackSensitivity === 'high') {
+            appState.adminFallbackSensitivity = d.adminFallbackSensitivity;
+          }
+          if (typeof d.ravKavBalance === 'number') appState.ravKavBalance = d.ravKavBalance;
+          if (d.ravKavProfile && PROFILE_META[d.ravKavProfile]) appState.ravKavProfile = d.ravKavProfile;
+          if (typeof d.ravKavHasMonthlyPass === 'boolean') appState.ravKavHasMonthlyPass = d.ravKavHasMonthlyPass;
+          if (typeof d.ravKavAutoAlert === 'boolean') appState.ravKavAutoAlert = d.ravKavAutoAlert;
+          appState.firestoreError = null;
+          updateHeaderBalance();
+          updateDelayButtonUI();
+          renderLockScreenContent();
+          renderActiveScreen();
+          if (appState.isRavKavOpen) renderRavKavModal();
+        }, onErr)
+      );
+
+      activeUnsubs.push(
+        onSnapshot(query(collection(db, 'saved_places'), limit(20)), (snap) => {
+          if (snap.empty) return;
+          const map = new Map();
+          snap.forEach((docSnap) => {
+            const d = docSnap.data();
+            map.set(docSnap.id, {
+              id: docSnap.id,
+              label: d.label || docSnap.id,
+              name: d.name || '',
+              line: d.line || '420',
+              eta: typeof d.eta === 'number' ? d.eta : 10,
+              icon: d.icon || docSnap.id,
+              favId: typeof d.favId === 'number' ? d.favId : 1,
+            });
+          });
+          const ordered = ['home', 'work', 'study'].map((k) => map.get(k)).filter(Boolean);
+          if (ordered.length > 0) {
+            appState.savedPlaces = ordered;
+            if (appState.activeTab === 'home') renderActiveScreen();
+          }
+        }, onErr)
+      );
+
+      activeUnsubs.push(
+        onSnapshot(query(collection(db, 'active_users'), limit(30)), (snap) => {
+          if (snap.empty) return;
+          appState.adminActiveUsers = snap.docs.map((docSnap) => {
+            const d = docSnap.data();
+            return {
+              id: docSnap.id,
+              name: d.name || 'נוסע פעיל',
+              role: d.role || 'נוסע',
+              line: d.line || '420',
+              status: d.status || 'מחובר כעת',
+              time: d.time || 'עכשיו',
+              avatarBg: d.avatarBg || 'bg-teal-100 text-turquoisedark',
+            };
+          });
+          if (appState.activeTab === 'admin') renderActiveScreen();
+        }, onErr)
+      );
+
+      activeUnsubs.push(
+        onSnapshot(query(collection(db, 'reports'), orderBy('createdAtMs', 'desc'), limit(30)), (snap) => {
+          if (snap.empty) return;
+          appState.adminReports = snap.docs.map((docSnap) => {
+            const d = docSnap.data();
+            return {
+              id: docSnap.id,
+              line: d.line || '420',
+              issue: d.issue || '',
+              time: d.time || 'עכשיו',
+              resolved: Boolean(d.resolved),
+              createdAtMs: d.createdAtMs || Date.now(),
+            };
+          });
+          if (appState.activeTab === 'admin') renderActiveScreen();
+        }, onErr)
+      );
+
+      activeUnsubs.push(
+        onSnapshot(query(collection(db, 'ravkav_transactions'), orderBy('createdAtMs', 'desc'), limit(15)), (snap) => {
+          if (snap.empty) return;
+          appState.ravKavTransactions = snap.docs.map((docSnap) => {
+            const d = docSnap.data();
+            return {
+              id: docSnap.id,
+              type: d.type || 'topup',
+              title: d.title || 'פעולת רב-קו',
+              amount: typeof d.amount === 'number' ? d.amount : 0,
+              time: d.time || 'עכשיו',
+              createdAtMs: d.createdAtMs || Date.now(),
+            };
+          });
+          if (appState.isRavKavOpen) renderRavKavModal();
+        }, onErr)
+      );
+    }
+
+    // Lock screen
+    function toggleLockScreen() {
+      appState.isLockScreenOpen = !appState.isLockScreenOpen;
+      const overlay = document.getElementById('lock-screen-overlay');
+      const statusBar = document.getElementById('status-bar');
+      const lockBtnText = document.getElementById('lock-btn-text');
+      if (appState.isLockScreenOpen) {
+        overlay.classList.remove('hidden');
+        overlay.classList.add('fade-in');
+        statusBar.classList.remove('text-navy');
+        statusBar.classList.add('text-white');
+        lockBtnText.textContent = 'סגור מסך נעילה';
+      } else {
+        overlay.classList.add('hidden');
+        statusBar.classList.remove('text-white');
+        statusBar.classList.add('text-navy');
+        lockBtnText.textContent = 'הדמיית מסך נעילה';
+      }
+      renderLockScreenContent();
+    }
+
+    async function toggleDelaySimulation() {
+      const next = !appState.isDelayed;
+      if (!next) appState.switchedToAlternative = false;
+      await persistConfigPatch({ isDelayed: next });
+      showToast(next ? 'הופעלה הדמיית עיכוב: המערכת איתרה חלופה אוטומטית!' : 'העיכוב בוטל והמסלול הרגיל חזר לפעול.');
+      renderLockScreenContent();
+      renderActiveScreen();
+    }
+
+    function activateAlternativeRoute() {
+      const selected = favoriteLines.find((f) => f.id === appState.selectedFavoriteId) || favoriteLines[0];
+      appState.switchedToAlternative = true;
+      showToast(`הופעלה החלופה המהירה ביותר: קו ${selected.altLine} (יוצא בעוד ${selected.altEta} דק׳)`);
+      renderLockScreenContent();
+      renderActiveScreen();
+    }
+
+    function renderLockScreenContent() {
+      const container = document.getElementById('lock-notif-content');
+      const offsetLabel = document.getElementById('lock-return-offset');
+      if (offsetLabel) offsetLabel.textContent = `${appState.alertLeadMinutes} דק׳`;
+      if (!container) return;
+
+      if (appState.switchedToAlternative) {
+        container.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="px-2.5 py-1.5 rounded-xl bg-turquoise text-white font-display font-extrabold text-sm shrink-0 shadow-sm">421</div>
+            <div class="flex-1">
+              <div class="font-display font-bold text-sm text-navy">החלופה הופעלה • יוצאים עכשיו</div>
+              <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">קו 421 מגיע בעוד <span class="font-bold text-turquoisedark">4 דקות</span> לתחנת הרצל (2 דק׳ הליכה). תגיע בזמן ללא איחור!</p>
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (appState.isDelayed) {
+        container.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <div>
+                <div class="font-display font-bold text-sm text-rose-700">עיכוב של 12 דקות בקו 420</div>
+                <p class="text-xs text-slate-700 mt-0.5 leading-relaxed">נמצאה חלופה מהירה: <span class="font-bold bg-warmyellowlight text-navy px-1.5 py-0.5 rounded">קו 421</span> בעוד 4 דקות מרחוב סמוך.</p>
+              </div>
+            </div>
+            <div class="flex gap-2 pt-1">
+              <button onclick="activateAlternativeRoute()" class="flex-1 py-2 px-3 rounded-xl bg-navy hover:bg-navylight text-white font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-wand-magic-sparkles text-warmyellow"></i>
+                <span>עבור לחלופה בלחיצה</span>
+              </button>
+              <button onclick="toggleLockScreen()" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">פרטים</button>
+            </div>
+          </div>`;
+      } else {
+        container.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="px-2.5 py-1.5 rounded-xl bg-warmyellow text-navy font-display font-extrabold text-sm shrink-0 shadow-sm">420</div>
+            <div class="flex-1">
+              <div class="font-display font-bold text-sm text-navy">קו 420 מגיע בעוד ${appState.alertLeadMinutes} דקות לתחנה</div>
+              <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">זמן לצאת לדרך • רמת עומס: <span class="font-bold text-turquoisedark">פנוי</span>. ההתראה מתעדכנת בזמן אמת.</p>
+            </div>
+          </div>`;
+      }
+    }
+
+    function switchTab(tabName) {
+      appState.activeTab = tabName;
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.classList.remove('text-navy', 'bg-teal-50/80');
+        btn.classList.add('text-slate-400');
+      });
+      const activeBtn = document.getElementById(`nav-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-400');
+        activeBtn.classList.add('text-navy', 'bg-teal-50/80');
+      }
+      renderActiveScreen();
+    }
+
+    function openLiveForLine(lineId) {
+      appState.selectedFavoriteId = lineId;
+      appState.switchedToAlternative = false;
+      switchTab('live');
+    }
+
+    function setDirection(dir) {
+      appState.directionMode = dir;
+      renderActiveScreen();
+    }
+
+    function setAlertLead(minutes) {
+      void persistConfigPatch({ alertLeadMinutes: minutes });
+      renderLockScreenContent();
+      renderActiveScreen();
+      showToast(`תזמון ההתראה עודכן ל-${minutes} דקות מראש`);
+    }
+
+    function toggleEditPlace(placeId, event) {
+      if (event) event.stopPropagation();
+      appState.editingPlaceId = appState.editingPlaceId === placeId ? null : placeId;
+      renderActiveScreen();
+    }
+
+    async function savePlaceChanges(placeId) {
+      const place = appState.savedPlaces.find((p) => p.id === placeId);
+      const nameInput = document.getElementById(`edit-place-name-${placeId}`);
+      const lineInput = document.getElementById(`edit-place-line-${placeId}`);
+      if (!place || !nameInput || !lineInput) return;
+      if (nameInput.value.trim()) place.name = nameInput.value.trim();
+      if (lineInput.value.trim()) place.line = lineInput.value.trim();
+      appState.editingPlaceId = null;
+      showToast(`יעד "${place.label}" עודכן ונשמר ב-Firebase!`);
+      renderActiveScreen();
+      try {
+        await setDoc(doc(db, 'saved_places', place.id), { ...place, updatedAt: serverTimestamp() }, { merge: true });
+      } catch (err) {
+        appState.firestoreError = formatFirestoreError(err);
+      }
+    }
+
+    function handleHomeSearchInput(val) {
+      appState.homeSearchQuery = val;
+      const clearBtn = document.getElementById('home-search-clear');
+      const resultsBox = document.getElementById('home-search-results');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !val.trim());
+      if (resultsBox) {
+        resultsBox.innerHTML = renderHomeSearchResultsHTML(val);
+        resultsBox.classList.toggle('hidden', !val.trim());
+      }
+    }
+
+    function clearHomeSearch() {
+      appState.homeSearchQuery = '';
+      const input = document.getElementById('home-search-input');
+      if (input) { input.value = ''; input.focus(); }
+      handleHomeSearchInput('');
+    }
+
+    function submitHomeSearch(event) {
+      if (event) event.preventDefault();
+      const q = (appState.homeSearchQuery || '').trim();
+      if (!q) { showToast('הקלד מספר קו, יעד או תחנה לחיפוש'); return; }
+      const matched = favoriteLines.find((f) => f.line.includes(q) || f.dest.includes(q) || f.stop.includes(q));
+      if (matched) {
+        showToast(`מציג מעקב חי עבור קו ${matched.line} (${matched.dest})`);
+        openLiveForLine(matched.id);
+      } else {
+        showToast(`מחשב מסלול מהיר ליעד "${q}" (קו 420 • הגעה משוערת בעוד 18 דק׳)`);
+        openLiveForLine(1);
+      }
+    }
+
+    function renderHomeSearchResultsHTML(queryStr) {
+      const q = (queryStr || '').trim();
+      if (!q) return '';
+      const matches = favoriteLines.filter((f) => f.line.includes(q) || f.dest.includes(q) || f.stop.includes(q));
+      if (matches.length > 0) {
+        return matches.map((m) => `
+          <div onclick="openLiveForLine(${m.id})" class="p-2.5 rounded-xl bg-softbg hover:bg-teal-50/80 border border-slate-200/70 flex items-center justify-between cursor-pointer transition-colors">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="px-2 py-0.5 rounded-lg bg-warmyellow text-navy font-display font-extrabold text-xs shrink-0">${m.line}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-navy truncate">${m.dest}</div>
+                <div class="text-[10px] text-slate-500 truncate">${m.stop}</div>
+              </div>
+            </div>
+            <span class="text-[11px] font-bold text-turquoisedark shrink-0">${m.eta} דק׳</span>
+          </div>`).join('');
+      }
+      return `
+        <div onclick="submitHomeSearch()" class="p-2.5 rounded-xl bg-teal-50/70 hover:bg-teal-100/70 border border-turquoise/40 flex items-center justify-between cursor-pointer transition-colors">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-7 h-7 rounded-lg bg-navy text-warmyellow flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-route"></i></div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-navy truncate">מסלול חדש אל: "${escapeHtml(q)}"</div>
+              <div class="text-[10px] text-slate-600">המסלול המהיר ביותר: קו 420 • יוצא בעוד 6 דק׳</div>
+            </div>
+          </div>
+          <i class="fa-solid fa-chevron-left text-xs text-turquoisedark shrink-0"></i>
+        </div>`;
+    }
+
+    // Rav-Kav Modal Logic
+    function openRavKavModal() {
+      appState.isRavKavOpen = true;
+      const root = document.getElementById('ravkav-modal-root');
+      if (root) root.classList.remove('hidden');
+      renderRavKavModal();
+    }
+
+    function closeRavKavModal() {
+      appState.isRavKavOpen = false;
+      const root = document.getElementById('ravkav-modal-root');
+      if (root) root.classList.add('hidden');
+    }
+
+    function setRavKavProfile(profile) {
+      if (!PROFILE_META[profile]) return;
+      void persistConfigPatch({ ravKavProfile: profile });
+      showToast(`פרופיל הרב-קו עודכן ל-${PROFILE_META[profile].label}`);
+      renderRavKavModal();
+      renderActiveScreen();
+    }
+
+    function setRavKavMode(mode) {
+      appState.ravKavChargeMode = mode;
+      renderRavKavModal();
+    }
+
+    function setRavKavAmount(amt) {
+      appState.ravKavSelectedAmount = amt;
+      appState.ravKavCustomAmount = '';
+      renderRavKavModal();
+    }
+
+    function setRavKavCustomAmount(val) {
+      appState.ravKavCustomAmount = val;
+      const btnText = document.getElementById('ravkav-confirm-label');
+      const creditBox = document.getElementById('ravkav-credit-val');
+      const meta = PROFILE_META[appState.ravKavProfile];
+      const parsed = Number(val);
+      const eff = val.trim() !== '' && Number.isFinite(parsed) && parsed >= 10 ? Math.min(500, Math.round(parsed * 10) / 10) : appState.ravKavSelectedAmount;
+      const credited = meta.discountPct > 0 ? Math.round(eff * 2 * 10) / 10 : eff;
+      if (btnText) btnText.textContent = `הטען עכשיו ₪${eff} (זיכוי ₪${credited})`;
+      if (creditBox) creditBox.textContent = `₪${credited.toFixed(0)}`;
+    }
+
+    function toggleRavKavAutoAlert() {
+      void persistConfigPatch({ ravKavAutoAlert: !appState.ravKavAutoAlert });
+      renderRavKavModal();
+    }
+
+    async function confirmRavKavCharge() {
+      if (appState.ravKavScanning) return;
+      const meta = PROFILE_META[appState.ravKavProfile];
+      const parsed = Number(appState.ravKavCustomAmount);
+      const eff = appState.ravKavChargeMode === 'pass'
+        ? meta.monthlyPrice
+        : (appState.ravKavCustomAmount.trim() !== '' && Number.isFinite(parsed) && parsed >= 10
+            ? Math.min(500, Math.round(parsed * 10) / 10)
+            : appState.ravKavSelectedAmount);
+      const credited = appState.ravKavChargeMode === 'topup' && meta.discountPct > 0 ? Math.round(eff * 2 * 10) / 10 : eff;
+
+      appState.ravKavScanning = true;
+      renderRavKavModal();
+      await new Promise((r) => setTimeout(r, 700));
+
+      const mode = appState.ravKavChargeMode;
+      const title = mode === 'topup'
+        ? (meta.discountPct > 0 ? `הטענת ערך צבור (שולם ₪${eff} • זוכה ₪${credited})` : 'הטענת ערך צבור מהירה')
+        : `חידוש חופשי-חודשי (${meta.label})`;
+
+      const newBalance = mode === 'topup' ? Math.round((appState.ravKavBalance + credited) * 100) / 100 : appState.ravKavBalance;
+      appState.ravKavBalance = newBalance;
+      if (mode === 'pass') appState.ravKavHasMonthlyPass = true;
+      appState.ravKavCustomAmount = '';
+      appState.ravKavScanning = false;
+
+      const tx = { id: `local-rk-${Date.now()}`, type: mode, title, amount: credited, time: formatTimeNow(), createdAtMs: Date.now() };
+      appState.ravKavTransactions = [tx, ...appState.ravKavTransactions];
+
+      updateHeaderBalance();
+      renderRavKavModal();
+      renderActiveScreen();
+      showToast(mode === 'topup' ? `כרטיס הרב-קו הוטען ב-₪${credited} בהצלחה!` : 'חופשי-חודשי חודש והוטען לכרטיס הרב-קו בהצלחה!');
+
+      try {
+        await addDoc(collection(db, 'ravkav_transactions'), {
+          type: mode,
+          title,
+          amount: credited,
+          time: tx.time,
+          createdAtMs: tx.createdAtMs,
+          createdAt: serverTimestamp(),
+        });
+        await setDoc(doc(db, 'system_config', 'main'), mode === 'topup'
+          ? { ravKavBalance: newBalance, updatedAt: serverTimestamp() }
+          : { ravKavHasMonthlyPass: true, updatedAt: serverTimestamp() }, { merge: true });
+      } catch (err) {
+        appState.firestoreError = formatFirestoreError(err);
+      }
+    }
+
+    function renderRavKavModal() {
+      const root = document.getElementById('ravkav-modal-root');
+      if (!root || !appState.isRavKavOpen) return;
+      const meta = PROFILE_META[appState.ravKavProfile];
+      const parsed = Number(appState.ravKavCustomAmount);
+      const eff = appState.ravKavChargeMode === 'pass'
+        ? meta.monthlyPrice
+        : (appState.ravKavCustomAmount.trim() !== '' && Number.isFinite(parsed) && parsed >= 10
+            ? Math.min(500, Math.round(parsed * 10) / 10)
+            : appState.ravKavSelectedAmount);
+      const credited = appState.ravKavChargeMode === 'topup' && meta.discountPct > 0 ? Math.round(eff * 2 * 10) / 10 : eff;
+
+      root.innerHTML = `
+        <div onclick="event.stopPropagation()" class="w-full max-h-[88%] bg-cream rounded-t-[32px] border-t border-white shadow-2xl flex flex-col overflow-hidden">
+          <div class="pt-2.5 px-5 pb-3 bg-white border-b border-slate-200/70">
+            <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-3"></div>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-2xl bg-navy text-warmyellow flex items-center justify-center shadow-sm">
+                  <i class="fa-solid fa-wallet text-sm"></i>
+                </div>
+                <div>
+                  <h2 class="font-display font-extrabold text-sm text-navy leading-tight">ניהול רב-קו והטענה מהירה</h2>
+                  <p class="text-[11px] text-slate-500">טעינה ישירה ללא מעבר לאפליקציה אחרת</p>
+                </div>
+              </div>
+              <button onclick="closeRavKavModal()" class="w-8 h-8 rounded-xl bg-softbg hover:bg-slate-200 text-navy flex items-center justify-center cursor-pointer">
+                <i class="fa-solid fa-xmark text-sm"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-4">
+            <div class="relative rounded-3xl p-4 bg-gradient-to-bl from-navy via-navylight to-slate-900 text-white shadow-md overflow-hidden">
+              <div class="flex items-start justify-between">
+                <div>
+                  <span class="text-[10px] font-bold bg-turquoise/25 text-teal-200 border border-turquoise/40 px-2 py-0.5 rounded-full">
+                    ${meta.label} • ${meta.badge}
+                  </span>
+                  <div class="mt-3">
+                    <div class="text-[11px] text-slate-300">יתרת ערך צבור זמינה</div>
+                    <div class="font-display font-extrabold text-3xl tracking-tight text-white mt-0.5">₪${appState.ravKavBalance.toFixed(2)}</div>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end gap-1.5">
+                  <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-warmyellow">
+                    <i class="fa-solid fa-wifi rotate-90 text-sm"></i>
+                  </div>
+                  <span class="text-[10px] text-slate-300 font-mono">•••• 3912</span>
+                </div>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between text-[11px]">
+                <span class="text-teal-200 font-semibold"><i class="fa-solid fa-circle-check text-turquoise ml-1"></i>${appState.ravKavHasMonthlyPass ? 'חופשי-חודשי פעיל • תקף לכל הקווים' : 'חיוב לפי נסיעה בודדת מערך צבור'}</span>
+                <span class="text-[10px] text-warmyellow font-bold">NFC מוכן</span>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-2 border border-slate-200/80 flex items-center gap-1.5">
+              ${['student', 'youth', 'regular'].map((key) => `
+                <button onclick="setRavKavProfile('${key}')" class="flex-1 py-1.5 rounded-xl text-[11px] font-display font-bold transition-all cursor-pointer ${appState.ravKavProfile === key ? 'bg-navy text-white shadow-sm' : 'text-slate-500 hover:text-navy hover:bg-softbg'}">
+                  ${PROFILE_META[key].label}
+                </button>`).join('')}
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+              <div class="bg-softbg p-1 rounded-2xl flex items-center gap-1">
+                <button onclick="setRavKavMode('topup')" class="flex-1 py-2 rounded-xl text-xs font-display font-bold transition-all cursor-pointer ${appState.ravKavChargeMode === 'topup' ? 'bg-white text-navy shadow-sm' : 'text-slate-500'}">
+                  <i class="fa-solid fa-credit-card text-turquoise ml-1"></i>ערך צבור
+                </button>
+                <button onclick="setRavKavMode('pass')" class="flex-1 py-2 rounded-xl text-xs font-display font-bold transition-all cursor-pointer ${appState.ravKavChargeMode === 'pass' ? 'bg-white text-navy shadow-sm' : 'text-slate-500'}">
+                  <i class="fa-solid fa-ticket text-amber-500 ml-1"></i>חופשי-חודשי
+                </button>
+              </div>
+
+              ${appState.ravKavChargeMode === 'topup' ? `
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-display font-bold text-navy">בחר סכום לתשלום</span>
+                    ${meta.discountPct > 0 ? `<span class="text-[10px] font-bold text-turquoisedark bg-teal-50 px-2 py-0.5 rounded-full">זיכוי כפול (${meta.badge})</span>` : ''}
+                  </div>
+                  <div class="grid grid-cols-4 gap-2">
+                    ${[30, 50, 100, 200].map((amt) => `
+                      <button onclick="setRavKavAmount(${amt})" class="py-2.5 rounded-xl font-display font-extrabold text-xs transition-all cursor-pointer ${appState.ravKavCustomAmount.trim() === '' && appState.ravKavSelectedAmount === amt ? 'bg-warmyellow text-navy shadow-sm ring-2 ring-navy/15' : 'bg-softbg text-navy hover:bg-slate-200/70'}">₪${amt}</button>
+                    `).join('')}
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <input type="number" min="10" max="500" step="5" value="${escapeHtml(appState.ravKavCustomAmount)}" oninput="setRavKavCustomAmount(this.value)" placeholder="סכום אחר (₪10 - ₪500)"
+                      class="flex-1 bg-softbg border border-slate-200 focus:border-turquoise focus:bg-white rounded-xl px-3 py-2 text-xs font-bold text-navy focus:outline-none" />
+                    ${meta.discountPct > 0 ? `
+                      <div class="text-left bg-teal-50 border border-teal-200 rounded-xl px-2.5 py-1.5 shrink-0">
+                        <div class="text-[9px] text-slate-500">יוטען לכרטיס</div>
+                        <div id="ravkav-credit-val" class="font-display font-extrabold text-xs text-turquoisedark">₪${credited.toFixed(0)}</div>
+                      </div>` : ''}
+                  </div>
+                </div>
+              ` : `
+                <div class="bg-softbg rounded-2xl p-3.5 border border-slate-200/70 flex items-center justify-between">
+                  <div>
+                    <div class="font-display font-bold text-xs text-navy">חופשי-חודשי ארצי (${meta.label})</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">נסיעה חופשית באוטובוסים ורכבת קלה ל-30 יום</div>
+                  </div>
+                  <div class="text-left shrink-0 mr-2">
+                    <div class="font-display font-extrabold text-base text-navy">₪${meta.monthlyPrice}</div>
+                    <div class="text-[10px] text-turquoisedark font-bold">לחודש</div>
+                  </div>
+                </div>
+              `}
+
+              <button onclick="confirmRavKavCharge()" ${appState.ravKavScanning ? 'disabled' : ''}
+                class="w-full py-3 rounded-2xl bg-turquoise hover:bg-turquoisedark disabled:opacity-80 text-white font-display font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid ${appState.ravKavScanning ? 'fa-wifi fa-fade' : 'fa-wand-magic-sparkles'} text-warmyellow"></i>
+                <span id="ravkav-confirm-label">${appState.ravKavScanning ? 'מצמיד כרטיס ומטעין ב-NFC...' : (appState.ravKavChargeMode === 'topup' ? `הטען עכשיו ₪${eff} (זיכוי ₪${credited})` : `רכוש חופשי-חודשי ב-₪${meta.monthlyPrice}`)}</span>
+              </button>
+            </div>
+
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-bell text-xs"></i></div>
+                <div>
+                  <div class="text-xs font-bold text-navy">התראת יתרה נמוכה אוטומטית</div>
+                  <div class="text-[10px] text-slate-500">קופץ למסך הנעילה כשהיתרה יורדת מתחת ל-₪15</div>
+                </div>
+              </div>
+              <button onclick="toggleRavKavAutoAlert()" class="w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${appState.ravKavAutoAlert ? 'bg-turquoise' : 'bg-slate-300'}">
+                <div class="w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${appState.ravKavAutoAlert ? '-translate-x-5' : 'translate-x-0'}"></div>
+              </button>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-xs text-navy">תנועות וטעינות אחרונות</h3>
+                <span class="text-[10px] font-semibold text-slate-400">מסונכרן לענן</span>
+              </div>
+              <div class="space-y-2">
+                ${appState.ravKavTransactions.map((tx) => {
+                  const isPos = tx.type === 'topup';
+                  return `
+                    <div class="p-2.5 rounded-2xl bg-softbg border border-slate-200/60 flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${isPos ? 'bg-teal-100 text-turquoisedark' : (tx.type === 'pass' ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-navy')}">
+                          <i class="fa-solid ${isPos ? 'fa-arrow-down' : 'fa-arrow-up'} text-[11px]"></i>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-xs font-bold text-navy truncate">${escapeHtml(tx.title)}</div>
+                          <div class="text-[10px] text-slate-500">${escapeHtml(tx.time)}</div>
+                        </div>
+                      </div>
+                      <span class="font-display font-extrabold text-xs shrink-0 ${isPos ? 'text-turquoisedark' : 'text-navy'}">
+                        ${isPos ? `+₪${tx.amount}` : (tx.type === 'pass' ? `₪${tx.amount}` : (tx.amount === 0 ? 'חופשי' : `-₪${Math.abs(tx.amount).toFixed(2)}`))}
+                      </span>
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // Validation
+    async function simulateValidation() {
+      const line = appState.switchedToAlternative ? '421' : '420';
+      const fareCost = appState.ravKavHasMonthlyPass ? 0 : (appState.ravKavProfile === 'regular' ? 6 : 3);
+      if (fareCost > 0 && appState.ravKavBalance < fareCost) {
+        showToast('יתרת הרב-קו נמוכה מדי — פותח מסך הטענה מהירה...');
+        openRavKavModal();
+        return;
+      }
+      const newBalance = Math.max(0, Math.round((appState.ravKavBalance - fareCost) * 100) / 100);
+      appState.validatedCount += 1;
+      appState.ravKavBalance = newBalance;
+      const tx = { id: `local-ride-${Date.now()}`, type: 'ride', title: `תיקוף נסיעה • קו ${line}`, amount: fareCost > 0 ? -fareCost : 0, time: formatTimeNow(), createdAtMs: Date.now() };
+      appState.ravKavTransactions = [tx, ...appState.ravKavTransactions];
+      updateHeaderBalance();
+      showToast(`הנסיעה בקו ${line} תוקפה בהצלחה! נסיעה טובה ובזמן.`);
+      renderActiveScreen();
+      try {
+        await addDoc(collection(db, 'validations'), { line, fareCost, createdAtMs: Date.now(), createdAt: serverTimestamp() });
+        await addDoc(collection(db, 'ravkav_transactions'), { type: 'ride', title: tx.title, amount: tx.amount, time: tx.time, createdAtMs: tx.createdAtMs, createdAt: serverTimestamp() });
+        await setDoc(doc(db, 'system_config', 'main'), { validatedCount: increment(1), ravKavBalance: newBalance, updatedAt: serverTimestamp() }, { merge: true });
+      } catch (err) {
+        appState.firestoreError = formatFirestoreError(err);
+      }
+    }
+
+    // Reports & Admin
+    async function submitFieldReport(event, lineOverride) {
+      if (event) event.preventDefault();
+      const lineEl = document.getElementById('report-line-input');
+      const issueEl = document.getElementById('report-issue-input');
+      const line = (lineOverride || (lineEl ? lineEl.value : '420')).trim();
+      const issue = (issueEl ? issueEl.value : '').trim();
+      if (!line || !issue) return;
+
+      const rep = { id: `local-${Date.now()}`, line, issue, time: 'עכשיו', resolved: false, createdAtMs: Date.now() };
+      appState.adminReports = [rep, ...appState.adminReports];
+      appState.showLiveReportForm = false;
+      if (issueEl) issueEl.value = '';
+      showToast(`דיווח על קו ${line} נשלח ונשמר במסד הנתונים.`);
+      renderActiveScreen();
+      try {
+        await addDoc(collection(db, 'reports'), { line, issue, time: 'עכשיו', resolved: false, createdAtMs: rep.createdAtMs, createdAt: serverTimestamp() });
+      } catch (err) {
+        appState.firestoreError = formatFirestoreError(err);
+      }
+    }
+
+    async function adminBroadcastLineAlert(lineNum, altLineNum) {
+      appState.adminNotificationsSent += 86;
+      try {
+        await setDoc(doc(db, 'system_config', 'main'), { adminNotificationsSent: increment(86), updatedAt: serverTimestamp() }, { merge: true });
+      } catch (err) {
+        appState.firestoreError = formatFirestoreError(err);
+      }
+      if (lineNum === '420') {
+        await toggleDelaySimulation();
+      } else {
+        showToast(`הופצה התראת שיבוש יזומה לקו ${lineNum} עם חלופה אוטומטית (קו ${altLineNum}) לכלל הנוסעים!`);
+        renderActiveScreen();
+      }
+    }
+
+    async function adminResolveReport(reportId) {
+      const rep = appState.adminReports.find((r) => r.id === reportId);
+      if (rep && !rep.resolved) {
+        rep.resolved = true;
+        showToast(`דיווח על קו ${rep.line} סומן כטופל ונשלח עדכון הרגעה לנוסעים.`);
+        renderActiveScreen();
+        if (!String(reportId).startsWith('local-')) {
+          try {
+            await updateDoc(doc(db, 'reports', String(reportId)), { resolved: true, resolvedAt: serverTimestamp() });
+          } catch (err) {
+            appState.firestoreError = formatFirestoreError(err);
+          }
+        }
+      }
+    }
+
+    function setAdminSensitivity(level) {
+      void persistConfigPatch({ adminFallbackSensitivity: level });
+      showToast(`רגישות מנגנון החילוץ האוטומטי עודכנה ל-${level === 'high' ? 'גבוהה (זיהוי מוקדם)' : 'רגילה'}`);
+      renderActiveScreen();
+    }
+
+    async function seedInitialDatabase() {
+      if (appState.seeding) return;
+      appState.seeding = true;
+      renderActiveScreen();
+      try {
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'system_config', 'main'), {
+          isDelayed: appState.isDelayed,
+          alertLeadMinutes: appState.alertLeadMinutes,
+          autoDelayRescue: appState.autoDelayRescue,
+          autoReturnTrip: appState.autoReturnTrip,
+          validatedCount: appState.validatedCount,
+          adminNotificationsSent: appState.adminNotificationsSent,
+          adminFallbackSensitivity: appState.adminFallbackSensitivity,
+          ravKavBalance: appState.ravKavBalance,
+          ravKavProfile: appState.ravKavProfile,
+          ravKavHasMonthlyPass: appState.ravKavHasMonthlyPass,
+          ravKavAutoAlert: appState.ravKavAutoAlert,
+          updatedAt: serverTimestamp(),
+        }, { merge: true });
+        for (const p of appState.savedPlaces) {
+          batch.set(doc(db, 'saved_places', p.id), { ...p, updatedAt: serverTimestamp() }, { merge: true });
+        }
+        for (const u of appState.adminActiveUsers) {
+          batch.set(doc(db, 'active_users', u.id), { ...u, updatedAt: serverTimestamp() }, { merge: true });
+        }
+        for (const r of appState.adminReports) {
+          batch.set(doc(db, 'reports', r.id), { ...r, createdAt: serverTimestamp() }, { merge: true });
+        }
+        for (const tx of appState.ravKavTransactions) {
+          batch.set(doc(db, 'ravkav_transactions', tx.id), { ...tx, createdAt: serverTimestamp() }, { merge: true });
+        }
+        await new Promise((resolve, reject) => {
+          const t = setTimeout(() => reject(new Error('timed out')), 7000);
+          batch.commit().then(() => { clearTimeout(t); resolve(); }).catch((e) => { clearTimeout(t); reject(e); });
+        });
+        appState.firestoreError = null;
+        showToast('נתוני ברירת המחדל נטענו בהצלחה ל-Firebase Firestore!');
+      } catch (err) {
+        appState.firestoreError = formatFirestoreError(err);
+        showToast('לא ניתן לטעון ל-Firestore — בדקי הרשאות ב-Firebase Console.');
+      } finally {
+        appState.seeding = false;
+        renderActiveScreen();
+      }
+    }
+
+    function verifyAdminPin(event) {
+      if (event) event.preventDefault();
+      const input = document.getElementById('admin-pin-input');
+      const errorMsg = document.getElementById('admin-pin-error');
+      if (!input) return;
+      if (input.value.trim() === appState.adminPinCode) {
+        appState.isAdminAuthenticated = true;
+        showToast('הזדהות הצליחה! ברוכה הבאה לממשק הניהול.');
+        renderActiveScreen();
+      } else {
+        if (errorMsg) errorMsg.classList.remove('hidden');
+        input.value = '';
+        input.focus();
+      }
+    }
+
+    function lockAdminAccess() {
+      appState.isAdminAuthenticated = false;
+      showToast('ממשק הניהול ננעל והוסתר.');
+      switchTab('home');
+    }
+
+    function openHiddenAdminGate() {
+      switchTab('admin');
+    }
+
+    function retryFirestoreConnection() {
+      showToast('בודק חיבור מחדש ל-Firebase Firestore...');
+      void connectFirestore();
+    }
+
+    function renderActiveScreen() {
+      const container = document.getElementById('app-content');
+      if (!container) return;
+
+      if (appState.activeTab === 'home') {
+        const isOutbound = appState.directionMode === 'outbound';
+        const activeLine = appState.switchedToAlternative ? '421' : '420';
+        const activeEta = appState.switchedToAlternative ? '4' : (appState.isDelayed ? '22' : (isOutbound ? appState.alertLeadMinutes : '10'));
+        const activeStop = appState.switchedToAlternative ? 'הרצל / העצמאות (חלופי)' : (isOutbound ? 'שד׳ בן גוריון / הנשיא' : 'שער ראשי / תחנה מרכזית');
+        const activeDest = isOutbound ? 'הגעה ליעד ב-08:45' : 'חזרה הביתה ב-16:25';
+
+        container.innerHTML = `
+          <div class="space-y-4 fade-in">
+            <div class="bg-white rounded-3xl p-3 border border-slate-200/80 shadow-sm space-y-2">
+              <form onsubmit="submitHomeSearch(event)" class="relative flex items-center gap-2">
+                <div class="relative flex-1">
+                  <i class="fa-solid fa-magnifying-glass text-turquoisedark text-xs absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <input id="home-search-input" type="text" value="${escapeHtml(appState.homeSearchQuery)}"
+                    oninput="handleHomeSearchInput(this.value)" placeholder="חפש קו אוטובוס, יעד חדש או מסלול..."
+                    class="w-full bg-softbg hover:bg-slate-100/80 focus:bg-white border border-slate-200/80 focus:border-turquoise rounded-2xl pr-9 pl-8 py-2.5 text-xs font-medium text-navy placeholder:text-slate-400 focus:outline-none transition-all" />
+                  <button type="button" id="home-search-clear" onclick="clearHomeSearch()"
+                    class="${appState.homeSearchQuery.trim() ? '' : 'hidden'} absolute left-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 flex items-center justify-center text-[10px] cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+                <button type="submit" class="px-3.5 py-2.5 rounded-2xl bg-navy hover:bg-navylight text-white font-display font-bold text-xs shrink-0 transition-colors cursor-pointer">חפש</button>
+              </form>
+              <div id="home-search-results" class="${appState.homeSearchQuery.trim() ? '' : 'hidden'} space-y-1.5 pt-1">
+                ${renderHomeSearchResultsHTML(appState.homeSearchQuery)}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-3.5 border border-slate-200/80 shadow-sm space-y-2.5">
+              <div class="flex items-center justify-between px-1">
+                <h2 class="font-display font-bold text-xs text-navy flex items-center gap-1.5">
+                  <i class="fa-solid fa-star text-warmyellow"></i><span>יעדים מועדפים קבועים</span>
+                </h2>
+                <span class="text-[10px] text-slate-400">לחיצה לניווט • עריכה מהירה</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                ${appState.savedPlaces.map((place) => `
+                  <div onclick="openLiveForLine(${place.favId})" class="bg-softbg hover:bg-teal-50/70 border border-slate-200/70 hover:border-turquoise/60 rounded-2xl p-2.5 transition-all cursor-pointer flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-1.5">
+                      <div class="w-7 h-7 rounded-xl bg-navy text-warmyellow flex items-center justify-center text-xs"><i class="fa-solid ${placeFaIcon(place.icon)}"></i></div>
+                      <button onclick="toggleEditPlace('${place.id}', event)" title="הגדר יעד" class="w-6 h-6 rounded-lg bg-white/90 hover:bg-navy hover:text-white text-slate-400 flex items-center justify-center text-[10px] border border-slate-200/70 cursor-pointer">
+                        <i class="fa-solid fa-pen"></i>
+                      </button>
+                    </div>
+                    <div>
+                      <div class="font-display font-bold text-xs text-navy leading-tight">${escapeHtml(place.label)}</div>
+                      <div class="text-[10px] text-slate-500 truncate mt-0.5">${escapeHtml(place.name)}</div>
+                    </div>
+                    <div class="mt-2 pt-1.5 border-t border-slate-200/60 flex items-center justify-between">
+                      <span class="text-[10px] font-display font-extrabold bg-warmyellow text-navy px-1.5 rounded-md">${escapeHtml(place.line)}</span>
+                      <span class="text-[10px] font-bold text-turquoisedark">${place.eta} דק׳</span>
+                    </div>
+                  </div>`).join('')}
+              </div>
+              ${appState.editingPlaceId ? (() => {
+                const p = appState.savedPlaces.find((item) => item.id === appState.editingPlaceId);
+                return p ? `
+                  <div class="bg-cream border border-turquoise/40 rounded-2xl p-3 space-y-2 fade-in">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-display font-bold text-navy">הגדרת יעד: ${escapeHtml(p.label)}</span>
+                      <button onclick="toggleEditPlace('${p.id}')" class="text-[11px] text-slate-400 hover:text-navy cursor-pointer">סגור</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                      <input id="edit-place-name-${p.id}" type="text" value="${escapeHtml(p.name)}" class="col-span-2 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-navy focus:outline-none focus:border-turquoise" />
+                      <input id="edit-place-line-${p.id}" type="text" value="${escapeHtml(p.line)}" class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-navy font-bold text-center focus:outline-none focus:border-turquoise" />
+                    </div>
+                    <button onclick="savePlaceChanges('${p.id}')" class="w-full py-1.5 rounded-xl bg-turquoise hover:bg-turquoisedark text-white font-display font-bold text-xs cursor-pointer">שמור הגדרת ${escapeHtml(p.label)}</button>
+                  </div>` : '';
+              })() : ''}
+            </div>
+
+            <div class="bg-white p-1.5 rounded-2xl border border-slate-200/70 flex items-center justify-between shadow-sm">
+              <button onclick="setDirection('outbound')" class="flex-1 py-2 rounded-xl text-xs font-display font-bold transition-all cursor-pointer ${isOutbound ? 'bg-navy text-white shadow-sm' : 'text-slate-500 hover:text-navy'}">
+                <i class="fa-solid fa-arrow-left ml-1 text-turquoise"></i>נסיעת הלוך (בוקר)
+              </button>
+              <button onclick="setDirection('return')" class="flex-1 py-2 rounded-xl text-xs font-display font-bold transition-all cursor-pointer ${!isOutbound ? 'bg-navy text-white shadow-sm' : 'text-slate-500 hover:text-navy'}">
+                <i class="fa-solid fa-rotate-left ml-1 text-warmyellow"></i>נסיעת חזור (סיום לו״ז)
+              </button>
+            </div>
+
+            ${appState.isDelayed && !appState.switchedToAlternative ? `
+              <div class="bg-rose-50 border-2 border-rose-200 rounded-3xl p-4 shadow-sm space-y-2.5 fade-in">
+                <div class="flex items-center justify-between">
+                  <span class="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700"><i class="fa-solid fa-triangle-exclamation"></i>זוהה שיבוש בקו 420 (+12 דק׳)</span>
+                  <span class="text-[11px] font-bold bg-white text-rose-700 px-2 py-0.5 rounded-full border border-rose-200">חילוץ אוטומטי</span>
+                </div>
+                <p class="text-xs text-slate-700 leading-relaxed">כדי שלא תתעכב, המערכת מצאה עבורך מסלול עוקף מוכן: <strong class="text-navy">קו 421</strong> שיוצא בעוד <strong class="text-turquoisedark">4 דקות</strong> מרחוב סמוך.</p>
+                <button onclick="activateAlternativeRoute()" class="w-full py-2.5 rounded-xl bg-navy hover:bg-navylight text-white font-display font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
+                  <i class="fa-solid fa-wand-magic-sparkles text-warmyellow"></i><span>עבור למסלול החלופי עכשיו</span>
+                </button>
+              </div>` : ''}
+
+            <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full ${appState.isDelayed && !appState.switchedToAlternative ? 'bg-rose-100 text-rose-700' : 'bg-teal-50 text-turquoisedark border border-teal-200'}">
+                  <span class="w-1.5 h-1.5 rounded-full ${appState.isDelayed && !appState.switchedToAlternative ? 'bg-rose-600' : 'bg-turquoise'} pulse-badge"></span>
+                  ${appState.switchedToAlternative ? 'מסלול חלופי פעיל' : (appState.isDelayed ? 'מעוכב בזמן אמת' : 'מסונכרן ליומן • בזמן')}
+                </span>
+                <span class="text-xs font-semibold text-slate-400">${activeDest}</span>
+              </div>
+              <div class="flex items-center justify-between my-2">
+                <div class="flex items-center gap-3">
+                  <div class="px-3.5 py-2 rounded-2xl bg-warmyellow text-navy font-display font-extrabold text-2xl shadow-sm">${activeLine}</div>
+                  <div>
+                    <div class="font-display font-bold text-base text-navy">${activeStop}</div>
+                    <div class="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
+                      <span><i class="fa-solid fa-person-walking text-turquoise ml-1"></i>3 דק׳ הליכה</span><span>•</span>
+                      <span class="text-turquoisedark font-semibold"><i class="fa-solid fa-users ml-1"></i>פנוי</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="text-left">
+                  <div class="font-display font-extrabold text-3xl ${appState.isDelayed && !appState.switchedToAlternative ? 'text-rose-600' : 'text-navy'} leading-none">${activeEta}</div>
+                  <div class="text-[11px] font-bold text-slate-400 mt-1">דקות בתחנה</div>
+                </div>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2 text-xs">
+                  <div class="w-7 h-7 rounded-xl bg-navy/5 text-navy flex items-center justify-center"><i class="fa-solid fa-door-open text-turquoise"></i></div>
+                  <div><span class="text-slate-500">זמן יציאה מומלץ:</span><strong class="text-navy font-display mr-1">${appState.switchedToAlternative ? 'צא עכשיו' : 'בעוד 6 דקות'}</strong></div>
+                </div>
+                <button onclick="openLiveForLine(1)" class="text-xs font-bold text-turquoisedark hover:underline flex items-center gap-1 cursor-pointer"><span>מעקב חי</span><i class="fa-solid fa-chevron-left text-[10px]"></i></button>
+              </div>
+            </div>
+
+            <div onclick="toggleLockScreen()" class="bg-navy text-white rounded-3xl p-4 flex items-center justify-between shadow-sm cursor-pointer hover:bg-navylight transition-all">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-white/10 text-warmyellow flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-mobile-screen-button"></i></div>
+                <div>
+                  <div class="font-display font-bold text-xs">התראות חכמות למסך הנעילה</div>
+                  <div class="text-[11px] text-slate-300 mt-0.5">האפליקציה מקפיצה עדכון אוטומטית בלי לפתוח אותה</div>
+                </div>
+              </div>
+              <i class="fa-solid fa-chevron-left text-xs text-warmyellow shrink-0"></i>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+              <div class="flex items-center justify-between px-1">
+                <h2 class="font-display font-bold text-xs text-navy flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-turquoise"></i><span>תחנות וקווים באזור שלך</span></h2>
+                <span class="text-[10px] font-semibold text-turquoisedark bg-teal-50 px-2 py-0.5 rounded-full">זמן אמת • לפי מיקום</span>
+              </div>
+              <div class="space-y-2">
+                ${favoriteLines.map((item) => `
+                  <div onclick="openLiveForLine(${item.id})" class="bg-softbg hover:bg-teal-50/70 rounded-2xl p-3 border border-slate-200/70 hover:border-turquoise/60 flex items-center justify-between transition-all cursor-pointer">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-11 h-9 rounded-xl bg-warmyellow text-navy font-display font-extrabold text-sm flex items-center justify-center shrink-0">${item.line}</div>
+                      <div class="min-w-0">
+                        <div class="font-display font-bold text-xs text-navy truncate">${item.stop}</div>
+                        <div class="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5"><span class="truncate">${item.dest}</span><span class="text-slate-300">•</span><span class="text-turquoisedark font-bold shrink-0">${item.distance}</span></div>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 mr-2">
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${item.crowdColor}">${item.crowd}</span>
+                      <div class="text-left min-w-[36px]"><span class="font-display font-extrabold text-sm text-navy block leading-none">${item.eta}</span><span class="text-[10px] text-slate-400 font-semibold">דק׳</span></div>
+                    </div>
+                  </div>`).join('')}
+              </div>
+            </div>
+          </div>`;
+      } else if (appState.activeTab === 'calendar') {
+        container.innerHTML = `
+          <div class="space-y-4 fade-in">
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-xl bg-teal-50 text-turquoisedark flex items-center justify-center"><i class="fa-regular fa-calendar-check"></i></div>
+                  <div><h2 class="font-display font-bold text-sm text-navy">סנכרון יומן אוטומטי</h2><p class="text-[11px] text-slate-500">Google Calendar מחובר ופעיל</p></div>
+                </div>
+                <span class="text-[11px] font-bold bg-teal-50 text-turquoisedark px-2.5 py-1 rounded-full">מסונכרן</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">המערכת קוראת את זמני ההתחלה והסיום ביומן שלך ומחשבת אוטומטית מתי לשלוח התראה למסך הנעילה — הלוך וחזור.</p>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-display font-bold text-xs text-navy">מתי להקפיץ התראה למסך הנעילה?</span>
+                <span class="text-[11px] font-bold text-turquoisedark">${appState.alertLeadMinutes} דק׳ מראש</span>
+              </div>
+              <div class="grid grid-cols-4 gap-2">
+                ${[5, 10, 15, 30].map((min) => `
+                  <button onclick="setAlertLead(${min})" class="py-2.5 rounded-xl font-display font-bold text-xs transition-all cursor-pointer ${appState.alertLeadMinutes === min ? 'bg-turquoise text-white shadow-sm' : 'bg-softbg text-navy hover:bg-slate-200/70'}">${min} דק׳</button>`).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <h3 class="font-display font-bold text-xs text-navy px-1">הלו״ז שלך להיום (הלוך וחזור)</h3>
+              <div class="bg-white rounded-2xl p-3.5 border-r-4 border-turquoise shadow-sm flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] font-bold text-turquoisedark">הלוך • התראה ב-08:10</div>
+                  <div class="font-display font-bold text-sm text-navy mt-0.5">הרצאה / יום עבודה (09:00)</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">קו 420 • יציאה מומלצת ב-08:20</div>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-teal-50 text-turquoisedark flex items-center justify-center"><i class="fa-solid fa-bell"></i></div>
+              </div>
+              <div class="bg-white rounded-2xl p-3.5 border-r-4 border-warmyellow shadow-sm flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] font-bold text-amber-700">חזור • התראה ${appState.alertLeadMinutes} דק׳ לפני סיום (15:${String(60 - appState.alertLeadMinutes).padStart(2, '0')})</div>
+                  <div class="font-display font-bold text-sm text-navy mt-0.5">סיום היום וחזרה הביתה (16:00)</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">קו 420 חזור • תחנת שער ראשי</div>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-warmyellowlight text-amber-700 flex items-center justify-center"><i class="fa-solid fa-rotate-left"></i></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 space-y-3">
+              <div class="flex items-center justify-between">
+                <div><div class="text-xs font-bold text-navy">חילוץ אוטומטי בעיכובים</div><div class="text-[11px] text-slate-500">הצעת קו חלופי בלי לחפש לבד</div></div>
+                <button onclick="toggleAutoDelayRescue()" class="w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer ${appState.autoDelayRescue ? 'bg-turquoise' : 'bg-slate-300'}"><div class="w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${appState.autoDelayRescue ? '-translate-x-5' : 'translate-x-0'}"></div></button>
+              </div>
+              <div class="border-t border-slate-100 pt-3 flex items-center justify-between">
+                <div><div class="text-xs font-bold text-navy">התראת חזור לפני סיום אירוע</div><div class="text-[11px] text-slate-500">קופץ למסך הנעילה בסוף השיעור/עבודה</div></div>
+                <button onclick="toggleAutoReturnTrip()" class="w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer ${appState.autoReturnTrip ? 'bg-turquoise' : 'bg-slate-300'}"><div class="w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${appState.autoReturnTrip ? '-translate-x-5' : 'translate-x-0'}"></div></button>
+              </div>
+            </div>
+          </div>`;
+      } else if (appState.activeTab === 'live') {
+        const selected = favoriteLines.find((f) => f.id === appState.selectedFavoriteId) || favoriteLines[0];
+        const lineNum = appState.switchedToAlternative ? selected.altLine : selected.line;
+        const etaMin = appState.switchedToAlternative ? selected.altEta : (appState.isDelayed && selected.id === 1 ? '22' : selected.eta);
+        const boardingStop = appState.switchedToAlternative ? `${selected.altStop} (חלופי)` : `${selected.stop} (התחנה שלך)`;
+        const crowdDesc = appState.switchedToAlternative ? 'פנוי (מושבים זמינים)' : selected.crowdDesc;
+        const crowdDot = appState.switchedToAlternative ? 'bg-turquoise' : selected.crowdDot;
+        const crowdText = appState.switchedToAlternative ? 'text-turquoisedark' : selected.crowdText;
+
+        container.innerHTML = `
+          <div class="space-y-4 fade-in">
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="px-3 py-1.5 rounded-xl bg-warmyellow text-navy font-display font-extrabold text-base">${lineNum}</div>
+                  <div><div class="font-display font-bold text-sm text-navy">מעקב מסלול חי ונקי</div><div class="text-[11px] text-slate-500">עדכון GPS רציף • ללא פרסומות</div></div>
+                </div>
+                <div class="text-left">
+                  <span class="font-display font-extrabold text-xl ${appState.isDelayed && selected.id === 1 && !appState.switchedToAlternative ? 'text-rose-600' : 'text-turquoisedark'}">${etaMin} דק׳</span>
+                  <span class="block text-[10px] text-slate-400">הגעה לתחנה</span>
+                </div>
+              </div>
+              <div class="bg-softbg rounded-2xl p-3 flex items-center justify-between">
+                <div class="flex items-center gap-2"><i class="fa-solid fa-users text-navy text-xs"></i><span class="text-xs font-bold text-navy">רמת עומס באוטובוס:</span></div>
+                <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full ${crowdDot}"></span><span class="text-xs font-bold ${crowdText}">${crowdDesc}</span></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+              <h3 class="font-display font-bold text-xs text-navy mb-3">מיקום האוטובוס על הציר</h3>
+              <div class="relative pr-6 space-y-5 before:content-[''] before:absolute before:top-2 before:bottom-2 before:right-[11px] before:w-0.5 before:bg-slate-200">
+                <div class="relative flex items-center justify-between opacity-55">
+                  <div class="absolute -right-6 w-3 h-3 rounded-full bg-slate-300 border-2 border-white"></div>
+                  <div><div class="text-xs font-bold text-slate-600">מסוף התחלה</div><div class="text-[10px] text-slate-400">יצא בזמן • 08:02</div></div>
+                  <span class="text-[10px] text-slate-400">עבר</span>
+                </div>
+                <div class="relative flex items-center justify-between bg-teal-50/70 p-2.5 rounded-2xl border border-teal-200/80">
+                  <div class="absolute -right-[29px] w-6 h-6 rounded-full bg-turquoise text-white flex items-center justify-center shadow-sm text-[11px]"><i class="fa-solid fa-bus"></i></div>
+                  <div><div class="text-xs font-bold text-navy">כיכר העצמאות (2 תחנות ממך)</div><div class="text-[10px] text-turquoisedark font-semibold">${appState.isDelayed && selected.id === 1 && !appState.switchedToAlternative ? 'תנועה איטית באזור' : 'נסיעה חלקה בזמן'}</div></div>
+                  <span class="text-[11px] font-display font-bold text-navy bg-warmyellow px-2 py-0.5 rounded-lg">כאן עכשיו</span>
+                </div>
+                <div class="relative flex items-center justify-between">
+                  <div class="absolute -right-6 w-3.5 h-3.5 rounded-full bg-navy border-2 border-warmyellow"></div>
+                  <div><div class="text-xs font-bold text-navy">${boardingStop}</div><div class="text-[10px] text-slate-500">זמן הגעה משוער: בעוד ${etaMin} דקות</div></div>
+                  <span class="text-[11px] font-bold text-turquoisedark">התחנה שלך</span>
+                </div>
+                <div class="relative flex items-center justify-between">
+                  <div class="absolute -right-6 w-3 h-3 rounded-full bg-slate-400 border-2 border-white"></div>
+                  <div><div class="text-xs font-bold text-navy">יעד סופי (${selected.dest})</div><div class="text-[10px] text-slate-500">הגעה מתוכננת: 08:45</div></div>
+                  <i class="fa-solid fa-flag-checkered text-slate-400 text-xs"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-xs text-navy">חלופות מוכנות מראש (למקרה עיכוב)</h3>
+                <span class="text-[10px] font-bold text-turquoisedark">זמין אוטומטית</span>
+              </div>
+              <div class="p-3 rounded-2xl bg-softbg flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="px-2.5 py-1 rounded-lg bg-navy text-warmyellow font-display font-bold text-xs">${selected.altLine}</span>
+                  <div><div class="text-xs font-bold text-navy">${selected.altStop}</div><div class="text-[10px] text-slate-500">מגיע בעוד ${selected.altEta} דקות • מסלול ישיר</div></div>
+                </div>
+                <button onclick="activateAlternativeRoute()" class="px-3 py-1.5 rounded-xl bg-turquoise hover:bg-turquoisedark text-white font-bold text-[11px] cursor-pointer">בחר</button>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-display font-bold text-xs text-navy">דיווח מהשטח על קו ${lineNum}</span>
+                <button onclick="toggleLiveReportForm()" class="text-[11px] font-bold text-turquoisedark cursor-pointer">${appState.showLiveReportForm ? 'סגור' : 'דווח על תקלה'}</button>
+              </div>
+              ${appState.showLiveReportForm ? `
+                <form onsubmit="submitFieldReport(event, '${lineNum}')" class="space-y-2 pt-1 fade-in">
+                  <input id="report-issue-input" type="text" maxlength="140" placeholder="לדוגמה: האוטובוס מלא, עומס תנועה בכיכר..." class="w-full bg-softbg border border-slate-200 focus:border-turquoise focus:bg-white rounded-xl px-3 py-2 text-xs text-navy focus:outline-none" />
+                  <button type="submit" class="w-full py-2 rounded-xl bg-navy hover:bg-navylight text-white font-display font-bold text-xs cursor-pointer">שלח דיווח בזמן אמת</button>
+                </form>` : ''}
+            </div>
+          </div>`;
+      } else if (appState.activeTab === 'validate') {
+        const meta = PROFILE_META[appState.ravKavProfile];
+        container.innerHTML = `
+          <div class="space-y-4 fade-in">
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 text-center shadow-sm">
+              <h2 class="font-display font-bold text-base text-navy">תיקוף נסיעה מהיר</h2>
+              <p class="text-xs text-slate-500 mt-0.5">סרוק את קוד ה-QR באוטובוס בלי לעבור לאפליקציה אחרת</p>
+            </div>
+            <div class="bg-navy rounded-3xl p-5 text-white flex flex-col items-center justify-center relative overflow-hidden shadow-md">
+              <div class="w-52 h-52 rounded-3xl border-2 border-turquoise/70 bg-slate-900/60 relative flex items-center justify-center mb-4">
+                <div class="absolute top-2 right-2 w-6 h-6 border-t-4 border-r-4 border-warmyellow rounded-tr-lg"></div>
+                <div class="absolute top-2 left-2 w-6 h-6 border-t-4 border-l-4 border-warmyellow rounded-tl-lg"></div>
+                <div class="absolute bottom-2 right-2 w-6 h-6 border-b-4 border-r-4 border-warmyellow rounded-br-lg"></div>
+                <div class="absolute bottom-2 left-2 w-6 h-6 border-b-4 border-l-4 border-warmyellow rounded-bl-lg"></div>
+                <div class="scanner-laser"></div>
+                <i class="fa-solid fa-qrcode text-7xl text-white/90"></i>
+              </div>
+              <button onclick="simulateValidation()" class="w-full py-3 rounded-2xl bg-turquoise hover:bg-turquoisedark text-white font-display font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-check-circle"></i><span>בצע תיקוף מהיר עכשיו</span>
+              </button>
+            </div>
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-2xl bg-warmyellowlight text-navy flex items-center justify-center font-bold"><i class="fa-solid fa-id-card"></i></div>
+                  <div>
+                    <div class="text-xs font-bold text-navy">פרופיל ${meta.short} ${appState.ravKavHasMonthlyPass ? '/ חופשי-חודשי' : ''}</div>
+                    <div class="text-[11px] text-turquoisedark font-semibold">${appState.ravKavHasMonthlyPass ? 'תקף לכל הקווים' : 'ערך צבור פעיל'} • יתרה: ₪${appState.ravKavBalance.toFixed(2)}</div>
+                  </div>
+                </div>
+                <span class="text-xs font-bold bg-softbg text-navy px-2.5 py-1 rounded-xl">תוקף: ${appState.validatedCount}</span>
+              </div>
+              <button onclick="openRavKavModal()" class="w-full py-2.5 rounded-2xl bg-navy hover:bg-navylight text-white font-display font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-circle-plus text-warmyellow"></i><span>ניהול יתרת רב-קו והטענה מהירה</span>
+              </button>
+            </div>
+          </div>`;
+      } else if (appState.activeTab === 'admin') {
+        if (!appState.isAdminAuthenticated) {
+          container.innerHTML = `
+            <div class="h-full flex flex-col items-center justify-center py-6 px-2 fade-in">
+              <div class="w-full bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm text-center space-y-4">
+                <div class="w-14 h-14 rounded-2xl bg-navy text-warmyellow flex items-center justify-center text-2xl mx-auto shadow-sm"><i class="fa-solid fa-lock"></i></div>
+                <div>
+                  <span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">גישה מוגבלת למנהלים בלבד</span>
+                  <h2 class="font-display font-extrabold text-base text-navy mt-2">אימות גישה לממשק ניהול</h2>
+                  <p class="text-xs text-slate-500 mt-1">אזור זה מוסתר ומאובטח עבור צוות הניהול של <strong>בזמן</strong> בלבד. הזיני קוד מנהל כדי להמשיך.</p>
+                </div>
+                <form onsubmit="verifyAdminPin(event)" class="space-y-3 pt-1">
+                  <div>
+                    <input id="admin-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="הקלד קוד גישה (לדוגמה: 1234)"
+                      class="w-full bg-softbg border border-slate-200 focus:border-turquoise focus:bg-white rounded-2xl px-4 py-3 text-center font-display font-extrabold text-base tracking-widest text-navy focus:outline-none" />
+                    <p id="admin-pin-error" class="hidden text-[11px] font-bold text-rose-600 mt-1.5">קוד שגוי. נסי שוב (קוד הדגמה: 1234).</p>
+                  </div>
+                  <button type="submit" class="w-full py-3 rounded-2xl bg-navy hover:bg-navylight text-white font-display font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-unlock-keyhole text-warmyellow"></i><span>כניסה לממשק ניהול</span>
+                  </button>
+                </form>
+                <div class="pt-2 border-t border-slate-100 text-[10px] text-slate-400">קוד הדגמה לבדיקה: <strong class="text-navy font-display">1234</strong></div>
+              </div>
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = `
+          <div class="space-y-4 fade-in">
+            <div class="bg-navy text-white rounded-3xl p-4 shadow-sm flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-white/10 text-warmyellow flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-shield-halved"></i></div>
+                <div>
+                  <div class="flex items-center gap-2"><h2 class="font-display font-bold text-sm">ממשק ניהול ובקרה</h2><span class="text-[10px] font-bold bg-turquoise text-white px-2 py-0.5 rounded-full">מאומת</span></div>
+                  <p class="text-[11px] text-slate-300 mt-0.5">גישה מורשית למנהלי המערכת בלבד</p>
+                </div>
+              </div>
+              <button onclick="lockAdminAccess()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"><i class="fa-solid fa-lock text-warmyellow"></i><span>נעל</span></button>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-database text-xs"></i></div>
+                  <div><h3 class="font-display font-bold text-xs text-navy">מסד נתונים Firebase Firestore</h3><p class="text-[10px] text-slate-500">פרויקט: bazman-9fec1</p></div>
+                </div>
+                <button onclick="seedInitialDatabase()" ${appState.seeding ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-xl bg-turquoise hover:bg-turquoisedark disabled:opacity-50 text-white font-bold text-[11px] cursor-pointer">
+                  ${appState.seeding ? 'טוען...' : 'אתחול נתונים'}
+                </button>
+              </div>
+              ${appState.firestoreError ? `
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-[11px] text-amber-900 space-y-2">
+                  <div><div class="font-bold mb-1">סטטוס חיבור ל-Firebase Console:</div><p class="text-amber-800">${escapeHtml(appState.firestoreError)}</p></div>
+                  <button onclick="retryFirestoreConnection()" class="w-full py-1.5 rounded-xl bg-navy text-white font-display font-bold text-[11px] cursor-pointer">בדוק חיבור מחדש</button>
+                </div>` : ''}
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div class="bg-white rounded-2xl p-3 border border-slate-200/80 text-center"><div class="text-[10px] font-bold text-slate-400">נוסעים פעילים</div><div class="font-display font-extrabold text-lg text-navy mt-0.5">3,840</div><div class="text-[10px] font-bold text-turquoisedark mt-0.5">+12% היום</div></div>
+              <div class="bg-white rounded-2xl p-3 border border-slate-200/80 text-center"><div class="text-[10px] font-bold text-slate-400">התראות מסך נעילה</div><div class="font-display font-extrabold text-lg text-navy mt-0.5">${appState.adminNotificationsSent.toLocaleString()}</div><div class="text-[10px] font-bold text-turquoisedark mt-0.5">נשלחו אוטומטית</div></div>
+              <div class="bg-white rounded-2xl p-3 border border-slate-200/80 text-center"><div class="text-[10px] font-bold text-slate-400">חלופות שאומצו</div><div class="font-display font-extrabold text-lg text-navy mt-0.5">91%</div><div class="text-[10px] font-bold text-amber-600 mt-0.5">מניעת איחורים</div></div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-xs text-navy flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-turquoise pulse-badge"></span><span>משתמשים פעילים וכניסות אחרונות</span></h3>
+                <span class="text-[10px] font-bold bg-teal-50 text-turquoisedark px-2 py-0.5 rounded-full">זמן אמת</span>
+              </div>
+              <div class="space-y-2">
+                ${appState.adminActiveUsers.map((u) => `
+                  <div class="p-2.5 rounded-2xl bg-softbg border border-slate-200/60 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-8 h-8 rounded-xl ${u.avatarBg} font-display font-bold text-xs flex items-center justify-center shrink-0">${escapeHtml(u.name.charAt(0))}</div>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5"><span class="text-xs font-bold text-navy truncate">${escapeHtml(u.name)}</span><span class="text-[9px] font-semibold bg-white text-slate-600 px-1.5 rounded-md border border-slate-200/70">${escapeHtml(u.role)}</span></div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(u.time)} • <span class="text-turquoisedark font-semibold">${escapeHtml(u.status)}</span></div>
+                      </div>
+                    </div>
+                    <span class="text-[10px] font-display font-extrabold bg-warmyellow text-navy px-2 py-0.5 rounded-lg shrink-0">קו ${escapeHtml(u.line)}</span>
+                  </div>`).join('')}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 space-y-3">
+              <h3 class="font-display font-bold text-xs text-navy">ניהול קווים והפצת התראות יזומות</h3>
+              <div class="p-3 rounded-2xl bg-softbg flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="px-2.5 py-1 rounded-xl bg-warmyellow text-navy font-display font-extrabold text-xs">420</span>
+                  <div><div class="text-xs font-bold text-navy">שד׳ בן גוריון ⇄ מרכז לימודים</div><div class="text-[10px] font-semibold ${appState.isDelayed ? 'text-rose-600' : 'text-turquoisedark'}">${appState.isDelayed ? 'סטטוס: בהפצת התראת עיכוב (+12 דק׳)' : 'סטטוס: פעיל בזמן • חלופה: קו 421'}</div></div>
+                </div>
+                <button onclick="adminBroadcastLineAlert('420', '421')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold shrink-0 cursor-pointer ${appState.isDelayed ? 'bg-rose-600 text-white' : 'bg-navy text-white'}">${appState.isDelayed ? 'בטל שיבוש' : 'שדר עיכוב'}</button>
+              </div>
+              <div class="p-3 rounded-2xl bg-softbg flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="px-2.5 py-1 rounded-xl bg-warmyellowlight border border-warmyellow/60 text-navy font-display font-extrabold text-xs">8</span>
+                  <div><div class="text-xs font-bold text-navy">מסוף מרכזי ⇄ תחנת רכבת</div><div class="text-[10px] text-slate-500">סטטוס: תקין • חלופה: קו 18</div></div>
+                </div>
+                <button onclick="adminBroadcastLineAlert('8', '18')" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-navy text-[11px] font-bold shrink-0 cursor-pointer">הפץ חלופה</button>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-xs text-navy">דיווחי משתמשים ותקלות מהשטח</h3>
+                <span class="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">${appState.adminReports.filter((r) => !r.resolved).length} פתוחים</span>
+              </div>
+              <form onsubmit="submitFieldReport(event)" class="flex items-center gap-1.5 pt-1">
+                <input id="report-line-input" type="text" value="420" maxlength="10" class="w-14 bg-softbg border border-slate-200 rounded-xl px-2 py-1.5 text-xs font-bold text-center text-navy focus:outline-none" />
+                <input id="report-issue-input" type="text" maxlength="140" placeholder="הוסף דיווח תקלה חדש ל-Firestore..." class="flex-1 bg-softbg border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-navy focus:outline-none" />
+                <button type="submit" class="w-8 h-8 rounded-xl bg-navy text-warmyellow flex items-center justify-center shrink-0 cursor-pointer"><i class="fa-solid fa-plus text-xs"></i></button>
+              </form>
+              <div class="space-y-2">
+                ${appState.adminReports.map((rep) => `
+                  <div class="p-3 rounded-2xl border ${rep.resolved ? 'bg-slate-50/70 border-slate-200/60 opacity-75' : 'bg-softbg border-slate-200/80'} flex items-center justify-between gap-2">
+                    <div class="flex items-start gap-2.5">
+                      <span class="px-2 py-0.5 rounded-lg bg-navy text-warmyellow font-display font-bold text-[11px] shrink-0 mt-0.5">${escapeHtml(rep.line)}</span>
+                      <div><div class="text-xs font-bold text-navy">${escapeHtml(rep.issue)}</div><div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(rep.time)}</div></div>
+                    </div>
+                    ${rep.resolved
+                      ? '<span class="text-[10px] font-bold text-turquoisedark bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-xl shrink-0"><i class="fa-solid fa-check ml-1"></i>טופל</span>'
+                      : `<button onclick="adminResolveReport('${escapeHtml(rep.id)}')" class="px-2.5 py-1.5 rounded-xl bg-turquoise hover:bg-turquoisedark text-white font-bold text-[10px] shrink-0 cursor-pointer">סמן כטופל</button>`}
+                  </div>`).join('')}
+              </div>
+            </div>
+          </div>`;
+      }
+    }
+
+    // Expose all handlers globally for inline onclick attributes
+    Object.assign(window, {
+      toggleLockScreen,
+      toggleDelaySimulation,
+      activateAlternativeRoute,
+      switchTab,
+      openLiveForLine,
+      setDirection,
+      setAlertLead,
+      toggleEditPlace,
+      savePlaceChanges,
+      handleHomeSearchInput,
+      clearHomeSearch,
+      submitHomeSearch,
+      openRavKavModal,
+      closeRavKavModal,
+      setRavKavProfile,
+      setRavKavMode,
+      setRavKavAmount,
+      setRavKavCustomAmount,
+      toggleRavKavAutoAlert,
+      confirmRavKavCharge,
+      simulateValidation,
+      submitFieldReport,
+      adminBroadcastLineAlert,
+      adminResolveReport,
+      setAdminSensitivity,
+      seedInitialDatabase,
+      verifyAdminPin,
+      lockAdminAccess,
+      openHiddenAdminGate,
+      retryFirestoreConnection,
+      toggleAutoDelayRescue: () => { void persistConfigPatch({ autoDelayRescue: !appState.autoDelayRescue }); renderActiveScreen(); },
+      toggleAutoReturnTrip: () => { void persistConfigPatch({ autoReturnTrip: !appState.autoReturnTrip }); renderActiveScreen(); },
+      toggleLiveReportForm: () => { appState.showLiveReportForm = !appState.showLiveReportForm; renderActiveScreen(); },
+    });
+
+    // Boot
+    updateHeaderBalance();
+    renderLockScreenContent();
+    switchTab('home');
+    void connectFirestore();
+  </script>
+</body>
+</html>
